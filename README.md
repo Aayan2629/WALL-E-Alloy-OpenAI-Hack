@@ -8,14 +8,14 @@ WALL-E never learns what metal or plastic is. Items pass under 10 sensors, it gr
 
 | Path | What it is |
 |---|---|
-| `simulation/index.html` | Browser simulation. Open it in any browser, no install. Live belt, the sort maths, variance grading, evolution and sensor pruning. |
+| `simulation/index.html` | Pitch simulation. Open it in any browser, no install. Step-by-step story of sense, sort, grade, evolve, prune, speed and layout. |
 | `sim/walle.py` | Isaac Sim version for the Antioch platform (sense, think, act on a physical belt). |
 
 ## Run the browser simulation
 
-Open `simulation/index.html` in a browser. Press **Fast-forward** to jump 60 generations, or **Step one item** and click an item to see its distance sum.
+Open `simulation/index.html` in a browser (full screen for the pitch). It walks through the story scene by scene, from the problem through to the Antioch results.
 
-Typical run: about 52% of items in the right box at the start, past 99% by the end, with thermal, bounce and gloss switched off (10 sensors down to 7).
+Controls: → or Next for the next scene, ← back, click any item to pause and inspect it, R to replay a scene, T for dark/light mode.
 
 ## Run on Antioch (Isaac Sim)
 
