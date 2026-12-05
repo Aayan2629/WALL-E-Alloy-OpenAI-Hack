@@ -1,447 +1,507 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WALL-E</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WALL-E: the sorting line that teaches itself</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0F19'/%3E%3Cpath d='M24 34.6 44.5 27.6' stroke='%23F2F0EA' stroke-width='5.1' stroke-linecap='round'/%3E%3Ccircle cx='18.8' cy='36.4' r='5.9' fill='%23F2F0EA'/%3E%3Ccircle cx='45.2' cy='27.6' r='5.9' fill='%23FF5A1F'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600&family=Unbounded:wght@500;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday explainer for judges: a live control room, calm and exact
-   IDEA the operator console of a recycling sorting line: belt, safety yellow, readouts
-   PICTURE the live belt with boxes showing their fingerprints, plus four live maths readouts
-   COLOUR night steel ground, safety yellow accent, one colour per box, red only for mistakes
-   TYPE Big Shoulders Display for numbers and titles, Inter for text, JetBrains Mono for maths
-   LAYOUT one screen: top bar, belt and four maths cards on the left, inspector on the right; stacks on phones */
-:root{color-scheme:dark;--bg:#0e1114;--p1:#161a1f;--p2:#1d2228;--p3:#262c33;--line:#2c333b;--ink:#eeece6;--soft:#9aa2ab;--y:#ffcc00;--red:#ff4d4d;--ok:#5fd38d;--r:10px;--mono:"JetBrains Mono",ui-monospace,monospace}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
-h1,h2,.num{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;letter-spacing:-.01em;margin:0}
-button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--p2);color:var(--ink);cursor:pointer;white-space:nowrap}
-button:hover{background:var(--p3)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:2px}
-button.pri{background:var(--y);border-color:var(--y);color:#111}
-.mono{font-family:var(--mono)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+/* SYSTEM
+   Stage   fixed 1920x1080, scaled to fit any screen (present full screen)
+   Type    Unbounded 800 headlines, Unbounded 600 pop titles, step names and big figures;
+           Space Grotesk body (>=22px at stage size); JetBrains Mono for readings and numbers
+   Colour  Ink #0B0F19 and Paper #F2F0EA from BRAND.md. Orange #FF5A1F only for the live point:
+           the arm's end, the item being explained, a wrong sort, the winner
+   Layout  top bar (logo, progress, nav) / headline / belt stage left + explainer panel right / pop-up card bottom-left of the stage
+   Data    the brain below is a line-for-line port of walle.py's Brain (seed 45, 160 items); every figure on screen comes from it
+           or from walle.py's formulas (time per item = slowest sensor + 0.25 s, belt = 0.6 m per sensor + 2.4 m of bins) */
+:root{--bg:#F2F0EA;--ink:#0B0F19;--panel:#FFFFFF;--belt:#0B0F19;--slat:rgba(242,240,234,.09);--or:#FF5A1F;
+ --mut:color-mix(in oklab,var(--ink) 60%,var(--bg));--line:color-mix(in oklab,var(--ink) 14%,var(--bg));--soft:color-mix(in oklab,var(--ink) 7%,var(--bg))}
+:root[data-theme=dark]{--bg:#0B0F19;--ink:#F2F0EA;--panel:#121826;--belt:#232C40;--slat:rgba(242,240,234,.08)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+body{color:var(--ink);font:24px/1.4 "Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg)}
+header{position:absolute;left:64px;right:64px;top:0;height:104px;display:flex;align-items:center;gap:40px;border-bottom:1px solid var(--line)}
+.logo{width:210px;height:auto;color:var(--ink);display:block;flex:none}
+.prog{flex:1;display:flex;align-items:center;gap:22px}
+.segs{flex:1;display:flex;gap:6px}
+.seg{flex:1;height:8px;border-radius:4px;background:var(--line);border:0;padding:0;cursor:pointer;position:relative}
+.seg::after{content:"";position:absolute;inset:-14px 0}
+.seg.done{background:color-mix(in oklab,var(--ink) 45%,var(--bg))}
+.seg.on{background:var(--ink)}
+.chap{font:600 20px/1 Unbounded,sans-serif;min-width:220px;text-align:right;letter-spacing:-.01em}
+.nav{display:flex;gap:10px}
+.nav button{font:600 18px/1 Unbounded,sans-serif;height:56px;padding:0 26px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.nav button.next{background:var(--ink);color:var(--bg)}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav button:focus-visible,.seg:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+h1{position:absolute;left:64px;top:136px;width:1200px;white-space:nowrap;margin:0;font:800 56px/1.06 Unbounded,sans-serif;letter-spacing:-.03em;text-wrap:balance}
+#cv{position:absolute;left:64px;top:236px;width:1196px;height:800px}
+#kpi{position:absolute;left:88px;top:272px;display:flex;gap:44px;transition:opacity .3s}
+#kpi.hide{opacity:0}
+#kpi div{display:grid;gap:2px}
+#kpi span{font:500 17px "JetBrains Mono",monospace;color:var(--mut)}
+#kpi b{font:600 44px/1 Unbounded,sans-serif;letter-spacing:-.03em;transition:color .3s}
+#kpi b.flash{color:var(--or)}
+#panel{position:absolute;left:1300px;top:136px;width:556px;height:896px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 28px}
+.k{font:500 17px/1.2 "JetBrains Mono",monospace;color:var(--mut);margin:0 0 10px;letter-spacing:.01em}
+.h{font:600 28px/1.15 Unbounded,sans-serif;margin:0 0 14px;letter-spacing:-.02em}
+.p{margin:0;font-size:23px;color:var(--mut)}
+.p b{color:var(--ink);font-weight:600}
+/* pop-up */
+#pop{position:absolute;left:88px;bottom:40px;width:700px;background:var(--panel);border:1.5px solid var(--ink);border-radius:22px;padding:26px 30px 28px;
+ box-shadow:0 18px 40px -18px rgba(11,15,25,.35);opacity:0;transform:translateY(18px) scale(.97);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+#pop.show{opacity:1;transform:none}
+#pop .t{display:flex;align-items:center;gap:14px;font:600 30px/1.15 Unbounded,sans-serif;letter-spacing:-.02em;margin-bottom:10px}
+#pop .t svg{width:50px;flex:none}
+#pop .b{font-size:24px;line-height:1.4}
+#pop .hint{position:absolute;right:22px;bottom:-40px;font:15px "JetBrains Mono",monospace;color:var(--mut)}
+/* panel widgets */
+.rows{display:grid;gap:7px}
+.rd{display:grid;grid-template-columns:118px 1fr 62px;gap:14px;align-items:center;font-size:21px;transition:opacity .3s}
+.rd .n{font-weight:600}
+.rd .n small{display:block;font-weight:400;font-size:15px;color:var(--mut);line-height:1.1}
+.bar{height:16px;border-radius:8px;background:var(--soft);overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:8px;transition:width .25s}
+.rd.hot .bar i{background:var(--or)}
+.rd .v{font:500 20px "JetBrains Mono",monospace;text-align:right}
+.rd.off{opacity:.35}
+.rd.off .n{text-decoration:line-through}
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.mat{display:flex;align-items:center;gap:14px;font-size:22px}
+.mat canvas{width:56px;height:56px;flex:none;background:var(--belt);border-radius:12px}
+.big{font:800 96px/.95 Unbounded,sans-serif;letter-spacing:-.045em;margin:4px 0 6px}
+.big small{font-size:.42em;letter-spacing:-.02em}
+.stat{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.stat:first-of-type{border-top:0}
+.stat .l{font-size:22px}
+.stat .r{font:600 30px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.stat .r s{color:var(--mut);text-decoration:none;font-weight:500;font-size:.75em}
+.calc{font:500 21px/1.55 "JetBrains Mono",monospace}
+.calc .row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0}
+.calc .row:first-child{border-top:0}
+.calc .row b{font-weight:700}
+.calc .eq{color:var(--mut);font-size:18px;margin:0 0 12px}
+.grid16{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.tile{height:66px;border-radius:12px;border:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;font:500 20px "JetBrains Mono",monospace;transition:all .35s;position:relative;background:var(--panel)}
+.tile small{font:14px "Space Grotesk";color:var(--mut)}
+.tile.best{border-color:var(--ink);border-width:2.5px}
+.tile.cut{opacity:.22;transform:scale(.9)}
+.tile.cut::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--or);transform:rotate(-14deg)}
+.tile.kid{border-style:dashed;border-color:var(--ink)}
+.round{display:flex;justify-content:space-between;font:500 18px "JetBrains Mono",monospace;color:var(--mut);margin-top:12px}
+.cmp{display:grid;gap:18px}
+.cmp .it{display:grid;gap:6px}
+.cmp .top{display:flex;justify-content:space-between;align-items:baseline;font-size:22px}
+.cmp .top b{font:600 22px Unbounded,sans-serif;letter-spacing:-.01em}
+.cmp .top span{font:500 18px "JetBrains Mono",monospace;color:var(--mut)}
+.cmp .bar{height:26px;border-radius:13px}
+.cmp .bar i{border-radius:13px}
+.cmp .win .bar i{background:var(--or)}
+.cmp .val{font:600 20px "JetBrains Mono",monospace}
+.why{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.why li{display:grid;grid-template-columns:30px 1fr;gap:12px;font-size:23px;line-height:1.35}
+.why li::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:10px;justify-self:center}
+.why li.o::before{background:var(--or)}
+svg.chart text{font:16px "JetBrains Mono",monospace;fill:var(--mut)}
+.legend{display:flex;gap:22px;font-size:18px;color:var(--mut);margin-top:8px}
+.foot{position:absolute;right:64px;bottom:14px;font:14px "JetBrains Mono",monospace;color:var(--mut)}
+#insp{position:absolute;left:1300px;top:136px;width:556px;max-height:896px;overflow:auto;background:var(--panel);border:2px solid var(--or);border-radius:20px;padding:24px 28px;z-index:5}
+#insp[hidden]{display:none}
+#insp .ird{display:grid;grid-template-columns:110px 1fr 58px;gap:12px;align-items:center;font-size:19px;margin:3px 0}
+#insp .ird.off{opacity:.35;text-decoration:line-through}
+#insp .ird.hot .bar i{background:var(--or)}
+#insp .bar{height:12px}
+#insp button{font:600 18px Unbounded,sans-serif;height:52px;padding:0 24px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:14px}
+#insp .sub{font:600 20px Unbounded,sans-serif;margin:16px 0 8px}
+#cv{cursor:pointer}
+@media (prefers-reduced-motion:reduce){#pop{transition:none}}
 </style>
 </head>
 <body>
-<div class="app">
+<div id="stage">
+ <header>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="-350 -350 6687 1450" role="img" aria-label="WALL-E" class="logo" >
 
-<style>
-.top{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--p1);flex-wrap:wrap}
-.brand{display:flex;align-items:baseline;gap:10px}
-.brand h1{font-size:30px;color:var(--y);line-height:1}
-.brand span{color:var(--soft);font-size:13px}
-.kpis{display:flex;gap:6px;flex-wrap:wrap}
-.kpi{background:var(--p2);border-radius:8px;padding:3px 10px;min-width:74px}
-.kpi b{display:block;font:800 22px/1.1 "Big Shoulders Display",sans-serif;white-space:nowrap}
-.kpi span{font-size:12px;color:var(--soft)}
-.ctl{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}
-.spd{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:13px}
-.spd input{accent-color:var(--y);width:90px}
-</style>
-<header class="top">
-<div class="brand"><h1>WALL-E</h1><span>a sorting line that teaches itself</span></div>
-<div class="kpis" id="kpis"></div>
-<div class="ctl">
-<button id="play" class="pri">Pause</button>
-<button id="stepb">Step one item</button>
-<label class="spd" for="speed">Speed <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1"></label>
-<button id="ff">Fast-forward</button>
-<button id="resB">Results</button>
-<button id="setB">Set up</button>
-<button id="reset">Restart</button>
+
+<path d="M1017.5994873046875 648.80078125 947.5997924804688 649.6007690429688 1120.0006713867188 0.0H1365.9990234375L1146.3984985351562 750.0H847.2005004882812L641.3997802734375 125.3990478515625H733.79931640625L527.9985961914062 750.0H228.80059814453125L9.2000732421875 0.0H256.19842529296875L428.3992919921875 648.80078125L358.79962158203125 647.80078125L565.4003295898438 0.0H809.998779296875Z M1572.1993408203125 614.7994384765625V429.0006103515625H2085.7994995117188V614.7994384765625ZM1987.3983154296875 0.0 2322.5986938476562 750.0H2074.4003295898438L1801.7994995117188 101.19921875H1864.79931640625L1592.198486328125 750.0H1344.0001220703125L1679.2005004882812 0.0Z M2589.5987548828125 0.0V647.0006713867188L2484.9994506835938 542.8013916015625H3044.3995361328125V750.0H2356.80029296875V0.0Z M3331.5987548828125 0.0V647.0006713867188L3226.9994506835938 542.8013916015625H3786.3995361328125V750.0H3098.80029296875V0.0Z M5903.7994384765625 292.8004150390625V457.1995849609375H5346.999938964844V292.8004150390625ZM5505.998840332031 375.0 5458.5987548828125 665.20068359375 5367.599182128906 564.0010986328125H5939.1993408203125V750.0H5227.6002197265625L5283.600280761719 375.0L5227.6002197265625 0.0H5934.1993408203125V185.9989013671875H5367.599182128906L5458.5987548828125 84.79931640625Z" fill="currentColor"/>
+<path d="M4264.7,452.3 L4869.3,245.0" stroke="currentColor" stroke-width="151.7" stroke-linecap="round" fill="none"/>
+<path d="M3937.7,505.0 a173.3,173.3 0 1,0 346.6,0 a173.3,173.3 0 1,0 -346.6,0 Z M4046.0,505.0 a65.0,65.0 0 1,0 130.0,0 a65.0,65.0 0 1,0 -130.0,0 Z" fill="currentColor" fill-rule="evenodd"/>
+<circle cx="4891.0" cy="245.0" r="173.3" fill="#FF5A1F"/>
+</svg>
+  <div class="prog"><div class="segs" id="segs" role="tablist" aria-label="Story"></div><div class="chap" id="chap"></div></div>
+  <div class="nav"><button id="back" aria-label="Back">Back</button><button id="next" class="next" aria-label="Next">Next</button></div>
+ </header>
+ <h1 id="h"></h1>
+ <div id="kpi"><div><span>Sorted right</span><b id="k1">–</b></div><div><span>Sensors on</span><b id="k2">–</b></div><div><span>Items per minute</span><b id="k3">–</b></div></div>
+ <canvas id="cv" aria-label="Simulated sorting line"></canvas>
+ <div id="pop" role="status" aria-live="polite"><div class="t"><svg viewBox="0 0 1080 600" aria-hidden="true"><path d="M321.9,371.4 L880.0,180.0" stroke="currentColor" stroke-width="140" stroke-linecap="round"/><path d="M20,420 a160,160 0 1,0 320,0 a160,160 0 1,0 -320,0 Z M120,420 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z" fill="currentColor" fill-rule="evenodd"/><circle cx="900" cy="180" r="160" fill="#FF5A1F"/></svg><span id="popt"></span></div><div class="b" id="popb"></div></div>
+ <aside id="panel"></aside>
+ <aside id="insp" hidden></aside>
+ <div class="foot">click an item to pause · → next · ← back · R replay · T dark/light</div>
 </div>
-</header>
-
-<style>
-.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
-.left{display:grid;grid-template-rows:minmax(240px,1fr) auto;min-height:0;border-right:1px solid var(--line)}
-.stage{position:relative;min-height:0}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-.hint{position:absolute;right:12px;bottom:6px;font-size:12px;color:var(--soft);pointer-events:none}
-.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--p1)}
-.card{background:var(--p2);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:212px;position:relative;cursor:pointer;border:1px solid transparent;transition:border-color .2s}
-.card:hover{border-color:var(--line)}
-.card h2{font-size:19px;line-height:1;display:flex;align-items:center;gap:8px}
-.card h2 i{font-style:normal;font:600 11px Inter,sans-serif;color:#111;background:var(--y);border-radius:10px;padding:1px 7px}
-.card .f{font-family:var(--mono);font-size:12.5px;color:var(--y);background:#0f1215;border-radius:6px;padding:4px 8px}
-.card.pop{animation:pop .7s ease}
-@keyframes pop{0%{border-color:var(--y);box-shadow:0 0 0 0 rgba(255,204,0,.6)}100%{border-color:transparent;box-shadow:0 0 0 12px rgba(255,204,0,0)}}
-.rw{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.4em;gap:6px;align-items:center;font-size:12.5px}
-.rw .t{height:8px;background:var(--p3);border-radius:4px;overflow:hidden}.rw .t i{display:block;height:100%;transition:width .3s}
-.rw b{text-align:right;font-family:var(--mono);font-weight:500;font-size:12px}
-.rw.win{color:var(--y)}.rw.win b{color:var(--y);font-weight:700}
-.small{font-size:12.5px;color:var(--soft);margin:0}
-.brains{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
-.bc{height:22px;border-radius:4px;background:var(--p3);position:relative;overflow:hidden;cursor:pointer}
-.bc i{position:absolute;left:0;bottom:0;width:100%;background:var(--y);opacity:.85;transition:height .4s}
-.bc.dead{animation:die .9s ease}
-.bc.kid{outline:1px solid var(--y)}
-.bc.best{outline:2px solid #fff}
-@keyframes die{0%,40%{background:var(--red)}100%{background:var(--p3)}}
-.spark{height:44px}
-.net{flex:1;min-height:120px}
-</style>
-<main class="main">
-<section class="left">
-<div class="stage" id="stage"><canvas id="cv" aria-label="Sorting belt. Click an item, a sensor arch or a box to inspect it."></canvas><div class="hint">Click an item, a sensor arch or a box to inspect it</div></div>
-<div class="strip">
-<div class="card" id="cSort" data-v="sortinfo"><h2>1 · Sort <i>distance</i></h2><div class="f">d = Σ (reading − fingerprint)²</div><p class="small" style="margin:0">Squared Euclidean distance, aka total squared error</p><div id="sortRows"></div><p class="small" id="sortTxt"></p></div>
-<div class="card" id="cNet" data-v="brain"><h2>2 · The brain <i>neural network</i></h2><svg class="net" id="net" role="img" aria-label="Sensors connect to boxes; each line is a weight in a box's fingerprint"></svg><p class="small">Each line is one weight. A box's weights are its fingerprint.</p></div>
-<div class="card" id="cVar" data-v="varinfo"><h2>3 · Grade <i>variance</i></h2><div class="f" id="varF">score = between ÷ inside</div><div id="varRows"></div><p class="small" id="varTxt"></p></div>
-<div class="card" id="cEvo" data-v="evoinfo"><h2>4 · Evolve <i>16 brains</i></h2><div class="brains" id="brains"></div><p class="small" id="evoTxt"></p><svg class="spark" id="spark" aria-label="Accuracy over generations"></svg></div>
-</div>
-</section>
-
-<style>
-.insp{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--p1)}
-.ibody{overflow:auto;padding:14px 16px}
-.ibody h2{font-size:26px;line-height:1.05;margin-bottom:6px}
-.ibody .back{min-height:32px;padding:0 10px;font-size:13px;margin-bottom:10px}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--p3);margin:0 4px 4px 0}
-.steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
-.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;padding:8px;border-radius:8px;background:var(--p2);transition:background .3s}
-.steps li b{display:block}
-.steps li span{color:var(--soft);font-size:13px}
-.steps li .n{width:28px;height:28px;border-radius:50%;background:var(--p3);display:grid;place-items:center;font:800 16px "Big Shoulders Display"}
-.steps li.on{background:#3a3214}.steps li.on .n{background:var(--y);color:#111}
-.calc{font-family:var(--mono);font-size:12.5px;background:#0f1215;border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.6;overflow-x:auto}
-.calc .w{color:var(--y)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:8px 0}
-.kv span{color:var(--soft)}
-.log{border-top:1px solid var(--line);padding:8px 16px 10px;max-height:150px;overflow:auto}
-.log h3{margin:0 0 4px;font-size:13px;color:var(--soft);font-weight:600}
-.log ul{list-style:none;margin:0;padding:0;font-size:12.5px;display:grid;gap:3px}
-.log li{padding-left:10px;border-left:3px solid var(--p3)}
-.log li.evo{border-color:var(--y)}.log li.fp{border-color:#5aa9ff}.log li.trim{border-color:var(--red)}
-.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid #0006}
-</style>
-<aside class="insp" aria-label="Inspector">
-<div class="ibody" id="ibody" aria-live="polite"></div>
-<div class="log"><h3>What just changed</h3><ul id="evlog"></ul></div>
-</aside>
-</main>
-</div>
-
-<style>
-.ov{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:20;padding:16px}
-.ov.open{display:grid}
-.sheet{background:var(--p1);border:1px solid var(--line);border-radius:14px;width:min(980px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:18px 20px}
-.sheet h2{font-size:32px;margin-bottom:4px}
-.sheet .x{float:right}
-.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(13.5em,1fr));gap:6px;margin:8px 0 14px}
-.tog{display:flex;gap:8px;align-items:center;background:var(--p2);border-radius:8px;padding:7px 10px;cursor:pointer;font-size:13px;min-height:44px}
-.tog input{width:18px;height:18px;accent-color:var(--y)}
-.tog small{display:block;color:var(--soft);font-size:12px}
-select{font:15px Inter,sans-serif;min-height:40px;border-radius:8px;background:var(--p2);color:var(--ink);border:1px solid var(--line);padding:0 8px}
-.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:8px;margin:12px 0}
-.res div{background:var(--p2);border-radius:10px;padding:12px}
-.res b{display:block;font:800 30px/1.05 "Big Shoulders Display",sans-serif;white-space:nowrap}
-.res span{font-size:13px;color:var(--soft)}
-.sum{font-size:16px;border-left:4px solid var(--y);padding:8px 12px;background:var(--p2);border-radius:0 8px 8px 0}
-.ben{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px;margin-top:12px}
-.ben div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px}
-.ben b{display:block;font-size:15px;margin-bottom:2px}
-</style>
-<div class="ov" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="sheet">
-<button class="x" data-close>Close</button>
-<h2 id="setT">Set up the run</h2>
-<p class="small">Every sensor is one more way two items can differ. Sensors can be switched while it runs. Materials and box count apply when you restart.</p>
-<h3>Sensors</h3><div class="grid2" id="sensT"></div>
-<h3>Materials on the belt</h3><div class="grid2" id="matT"></div>
-<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label for="kSel"><b>Boxes</b></label><select id="kSel"><option value="auto">Same as materials</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><button class="pri" id="apply">Restart with these settings</button></div>
-</div></div>
-<div class="ov" id="resOv" role="dialog" aria-modal="true" aria-labelledby="resT"><div class="sheet">
-<button class="x" data-close>Close</button>
-<h2 id="resT">What you get at the end</h2>
-<p class="small">Start of the run → now. "Right box" is our check with true labels WALL-E never sees. Read times and 0.6 m of belt per sensor are assumptions.</p>
-<div class="res" id="resNums"></div>
-<p class="sum" id="resSum"></p>
-<div class="ben">
-<div><b>No hand-tuning</b>Nobody labels data or retunes the machine when the rubbish changes.</div>
-<div><b>Fewer mistakes</b>Cleaner bales of material sell for more.</div>
-<div><b>A cheaper, faster line</b>Spare sensors are switched off, so the belt is shorter and quicker.</div>
-<div><b>It keeps improving</b>Every item adds to the run log it learns from.</div>
-</div>
-</div></div>
-
 <script>
-{
-const SN=['Weight','Density','Conductivity','Thermal','Light','Magnetism','Sound','UV glow','Bounce','Gloss'];
-const SH=['Wt','Dens','Cond','Heat','Light','Mag','Sound','UV','Bnc','Gloss'];
-const DEV=['In-motion checkweigher','X-ray density (XRT)','Electromagnetic sensor','Thermal camera + heater','Near-infrared camera','Magnet sensor','Microphone on a drop plate','UV lamp + camera','Rebound plate','Gloss meter'];
-const DIFF=['heavy vs light','packed tight vs airy','reacts to a field vs not','loses heat fast vs holds it','reflects a lot of light vs little','sticks to a magnet vs not','rings, clinks or thuds','glows under UV vs stays dark','bounces high vs not at all','shiny vs dull'];
-const RT=[0.4,0.3,0.2,1.5,0.1,0.1,0.2,0.1,0.5,0.15];
-const MAT=[
-{n:'Aluminium can',c:'#b9c2cc',mu:[.15,.90,.90,.86,.82,.02,.60,.06,.55,.78]},
-{n:'Steel can',c:'#7d8894',mu:[.30,.95,.70,.64,.70,.95,.72,.05,.66,.66]},
-{n:'Plastic bottle',c:'#4aa8ff',mu:[.10,.46,.03,.07,.55,.02,.30,.10,.32,.48]},
-{n:'Glass jar',c:'#3fbf7f',mu:[.60,.83,.03,.08,.64,.02,.90,.05,.86,.60]},
-{n:'White paper',c:'#ece8dc',mu:[.05,.30,.05,.06,.92,.02,.05,.90,.06,.25]},
-{n:'Cardboard',c:'#c4935a',mu:[.12,.25,.05,.06,.34,.02,.10,.08,.11,.28]}];
-const D=10,POP=16,RED='#ff4d4d',Y='#ffcc00';
-const GN=['A','B','C','D','E','F','G','H'],GC=['#ffcc00','#ff7a59','#a58bff','#33c3b4','#ff5fa2','#7bd389','#5aa9ff','#f2a541'];
-let seed=11;
-const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const gs=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(6.2832*rnd());
-const clip=v=>Math.max(0,Math.min(1,v));
-const $=id=>document.getElementById(id);
-const nines=p=>Math.min(3,-Math.log10(Math.max(.001,1-p)));
-const pct=p=>(p*100).toFixed(1)+'%';
-const f2=v=>v.toFixed(2);
-const lc=d=>d===7?'UV glow':SN[d].toLowerCase();
-const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
-const cfg={user:new Array(D).fill(1),mats:[1,1,1,1,1,1],k:'auto'};
-let st,zs=[],K=6,tm=0,uid=0,sel={t:'guide'};
-const randG=()=>({p:Array.from({length:K*D},gs),f:0,id:++uid,from:null});
-const mask=()=>st.user.map((u,d)=>u&&!st.auto[d]?1:0);
-const act=()=>mask().reduce((s,v)=>s+v,0);
-const beltM=(m=mask())=>.6*m.reduce((s,v)=>s+v,0)+2.4;
-const ipm=m=>{const r=RT.filter((x,d)=>m[d]);return Math.round(60/((r.length?Math.max(...r):0)+.25))};
-function item(){const on=[0,1,2,3,4,5].filter(m=>cfg.mats[m]);const m=on[Math.floor(rnd()*on.length)];return{id:++uid,m,x:MAT[m].mu.map(v=>clip(v+gs()*.05))}}
-function fresh(){
-K=cfg.k==='auto'?cfg.mats.reduce((a,b)=>a+b,0):+cfg.k;
-st={user:cfg.user.slice(),auto:new Array(D).fill(0),log:[],mean:new Array(D).fill(.5),sd:new Array(D).fill(.3),pop:[],gen:0,sigma:.25,hist:[],best:null,bestA:[],bestFit:-1,lastImp:0,stuck:false,immig:0,ev:[],items:[],bins:Array.from({length:K},()=>[]),spawn:0,since:0,nameM:new Array(K).fill(-1),flash:new Array(D).fill(0),rd:new Array(D).fill(0),dec:null,genT:-9,drops:[],start:null,fpGen:new Array(K).fill(0),fpMove:new Array(K).fill(0),fpDisp:null,evo:null,hl:{},sortedLog:[]};
-st.pop=Array.from({length:POP},randG);st.best=st.pop[0];st.fpDisp=st.best.p.slice();
+// WALL-E brain: same maths as walle.py (Brain class). Seeded so the pitch replays the same run.
+const SENSORS=["Weight","X-ray","Metal","Thermal","NIR light","Magnet","Sound","UV glow","Bounce","Gloss"];
+const READ=[0.4,0.3,0.2,1.5,0.1,0.1,0.2,0.1,0.5,0.15];
+const MATS=[
+ {id:"can",name:"Aluminium can",sig:[.15,.90,.90,.86,.82,.02,.60,.06,.55,.78]},
+ {id:"tin",name:"Steel can",sig:[.30,.95,.70,.64,.70,.95,.72,.05,.66,.66]},
+ {id:"bottle",name:"Plastic bottle",sig:[.10,.46,.03,.07,.55,.02,.30,.10,.32,.48]},
+ {id:"jar",name:"Glass jar",sig:[.60,.83,.03,.08,.64,.02,.90,.05,.86,.60]},
+ {id:"paper",name:"White paper",sig:[.05,.30,.05,.06,.92,.02,.05,.90,.06,.25]},
+ {id:"card",name:"Cardboard",sig:[.12,.25,.05,.06,.34,.02,.10,.08,.11,.28]}];
+function RNG(seed){let a=seed>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ let spare=null;const n=()=>{if(spare!==null){const s=spare;spare=null;return s}let x,y,r;do{x=u()*2-1;y=u()*2-1;r=x*x+y*y}while(!r||r>=1);const f=Math.sqrt(-2*Math.log(r)/r);spare=y*f;return x*f};
+ return{u,n,int:k=>Math.floor(u()*k)}}
+function runTraining(seed,nItems){
+ const K=6,D=10,r=RNG(seed);
+ const randP=()=>Array.from({length:K},()=>Array.from({length:D},()=>r.n()));
+ let pop=Array.from({length:16},randP),sigma=.25,mask=Array(D).fill(true),bestFit=-1,lastImp=0,gen=0,best=pop[0];
+ const dropped=[],hist=[],logX=[],logM=[];
+ const tr=RNG(seed*7919+13),testX=[],testM=[];for(let n=0;n<300;n++){const m=n%K;testM.push(m);testX.push(MATS[m].sig.map(v=>Math.min(1,Math.max(0,v+tr.n()*.05))))}
+ const assign=(P,Z)=>Z.map(z=>{let bi=0,bd=1e9;for(let j=0;j<K;j++){let s=0;for(let i=0;i<D;i++)if(mask[i]){const q=z[i]-P[j][i];s+=q*q}if(s<bd){bd=s;bi=j}}return bi});
+ const score=(P,Z)=>{const a=assign(P,Z),act=mask.map((m,i)=>m?i:-1).filter(i=>i>=0);const g=act.map(i=>Z.reduce((s,z)=>s+z[i],0)/Z.length);
+  let w=0,b=0,empty=0;for(let j=0;j<K;j++){const pts=Z.filter((_,n)=>a[n]===j);if(!pts.length){empty++;continue}
+   const c=act.map(i=>pts.reduce((s,z)=>s+z[i],0)/pts.length);for(const p of pts)act.forEach((i,t)=>{const q=p[i]-c[t];w+=q*q});
+   act.forEach((i,t)=>{const q=c[t]-g[t];b+=pts.length*q*q})}return b/(w+1e-6)*Math.pow(.6,empty)};
+ const purity=(a,lab)=>{let t=0;for(let j=0;j<K;j++){const cnt={};a.forEach((x,n)=>{if(x===j)cnt[lab[n]]=(cnt[lab[n]]||0)+1});const v=Object.values(cnt);if(v.length)t+=Math.max(...v)}return t/a.length};
+ const r2Of=(Z,s,others)=>{// least squares, no intercept (same as np.linalg.lstsq on z-scores)
+  const m=others.length,A=Array.from({length:m},()=>Array(m+1).fill(0));
+  for(const z of Z){for(let p=0;p<m;p++){for(let q=0;q<m;q++)A[p][q]+=z[others[p]]*z[others[q]];A[p][m]+=z[others[p]]*z[s]}}
+  for(let p=0;p<m;p++)A[p][p]+=1e-9;
+  for(let c=0;c<m;c++){let pv=c;for(let r_=c+1;r_<m;r_++)if(Math.abs(A[r_][c])>Math.abs(A[pv][c]))pv=r_;[A[c],A[pv]]=[A[pv],A[c]];
+   for(let r_=0;r_<m;r_++)if(r_!==c){const f=A[r_][c]/A[c][c];for(let q=c;q<=m;q++)A[r_][q]-=f*A[c][q]}}
+  const coef=A.map((row,p)=>row[m]/row[p]);let rs=0,tt=0;for(const z of Z){let pr=0;others.forEach((o,p)=>pr+=coef[p]*z[o]);rs+=(z[s]-pr)**2;tt+=z[s]**2}return 1-rs/Math.max(tt,1e-9)};
+ const prune=Z=>{lastImp=gen;const act=mask.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  if(act.length>4){for(const s of [...act].sort((x,y)=>READ[y]-READ[x])){const r2=r2Of(Z,s,act.filter(o=>o!==s));
+   if(r2>=.9){mask[s]=false;dropped.push({gen,s,r2});bestFit=-1;return s}}}
+  for(let i=12;i<16;i++)pop[i]=randP();return -1};
+ for(let n=0;n<nItems;n++){const m=r.int(K);logX.push(MATS[m].sig.map(v=>Math.min(1,Math.max(0,v+r.n()*.05))));logM.push(m);
+  if(logX.length%4===0&&logX.length>=8){const X=logX.slice(-200),mean=Array(D).fill(0),sd=Array(D).fill(0);
+   X.forEach(x=>x.forEach((v,i)=>mean[i]+=v/X.length));X.forEach(x=>x.forEach((v,i)=>sd[i]+=(v-mean[i])**2/X.length));
+   const Z=X.map(x=>x.map((v,i)=>(v-mean[i])/Math.max(Math.sqrt(sd[i]),.02)));
+   let fits=pop.map(p=>score(p,Z));const before=[...fits].sort((a,b)=>b-a);let order=fits.map((f,i)=>i).sort((a,b)=>fits[b]-fits[a]);
+   const surv=order.slice(0,8).map(i=>pop[i]),pf=order.slice(0,8).map(i=>fits[i]);
+   const kids=surv.map(p=>p.map(row=>row.map(v=>v+r.n()*sigma)));const wins=kids.filter((c,i)=>score(c,Z)>pf[i]).length;
+   const sig0=sigma;sigma=Math.min(.8,Math.max(.03,sigma*(wins/8>.2?1.15:.88)));pop=surv.concat(kids);
+   fits=pop.map(p=>score(p,Z));let bi=0;fits.forEach((f,i)=>{if(f>fits[bi])bi=i});best=pop[bi];gen++;
+   let ev=null;const bf=fits[bi];if(bf>bestFit*1.005){bestFit=bf;lastImp=gen}else if(gen-lastImp>=6&&gen>=12){const s=prune(Z);ev=s>=0?{drop:s}:{explore:true}}
+   const a=assign(best,Z);const tz=testX.map(x=>x.map((v,i)=>(v-mean[i])/Math.max(Math.sqrt(sd[i]),.02)));const test=purity(assign(best,tz),testM);hist.push({gen,test,before,after:[...fits],P:best.map(r=>[...r]),mean:[...mean],sd:sd.map(v=>Math.max(Math.sqrt(v),.02)),items:n+1,purity:purity(a,logM.slice(-X.length)),fit:bf,sigma:sig0,wins,active:mask.filter(Boolean).length,ev,mask:[...mask]})}}
+ return{hist,dropped,mask};
 }
-function stats(){const L=st.log,n=L.length;if(n<2)return;for(let d=0;d<D;d++){let s=0;for(const r of L)s+=r.x[d];const mu=s/n;let v=0;for(const r of L)v+=(r.x[d]-mu)**2;st.mean[d]=mu;st.sd[d]=Math.max(.02,Math.sqrt(v/n))}}
-const z=x=>x.map((v,d)=>(v-st.mean[d])/st.sd[d]);
-function dist(p,zv,k,m){let s=0;for(let d=0;d<D;d++)if(m[d])s+=(zv[d]-p[k*D+d])**2;return s}
-function assign(p,zv,m){let bk=0,bd=1e9;for(let k=0;k<K;k++){const s=dist(p,zv,k,m);if(s<bd){bd=s;bk=k}}return bk}
-function score(a,m){
-const N=a.length,c=Array.from({length:K},()=>new Array(D).fill(0)),n=new Array(K).fill(0),g=new Array(D).fill(0),wk=new Array(K).fill(0);
-a.forEach((k,i)=>{n[k]++;for(let d=0;d<D;d++){c[k][d]+=zs[i][d];g[d]+=zs[i][d]}});
-for(let k=0;k<K;k++)if(n[k])for(let d=0;d<D;d++)c[k][d]/=n[k];
-for(let d=0;d<D;d++)g[d]/=N;
-let w=0,b=0;a.forEach((k,i)=>{let s=0;for(let d=0;d<D;d++)if(m[d])s+=(zs[i][d]-c[k][d])**2;w+=s;wk[k]+=s});
-for(let k=0;k<K;k++)if(n[k])for(let d=0;d<D;d++)if(m[d])b+=n[k]*(c[k][d]-g[d])**2;
-const empty=n.filter(v=>!v).length;
-return{w:w/N,b:b/N,f:(b/(w+1e-6))*Math.pow(.6,empty),n,wk:wk.map((v,k)=>n[k]?v/n[k]:0),empty}}
-const evalG=g=>{const m=mask(),a=zs.map(v=>assign(g.p,v,m));g.f=score(a,m).f;return a};
-function purity(a){const t=Array.from({length:K},()=>[0,0,0,0,0,0]);a.forEach((k,i)=>t[k][st.log[i].m]++);return t.reduce((s,r)=>s+Math.max(...r),0)/Math.max(1,a.length)}
-function nameBins(a){const t=Array.from({length:K},()=>[0,0,0,0,0,0]);a.forEach((k,i)=>t[k][st.log[i].m]++);st.nameM=t.map(r=>Math.max(...r)?r.indexOf(Math.max(...r)):-1);st.tally=t}
-function logItem(it){st.log.push({x:it.x,m:it.m,id:it.id});if(st.log.length>200)st.log.shift()}
-function ev(cls,txt){st.ev.unshift({c:cls,t:`Gen ${st.gen}: ${txt}`});st.ev.length=Math.min(30,st.ev.length)}
-function gen(quiet){
-if(st.log.length<8)return;
-stats();zs=st.log.map(r=>z(r.x));
-st.pop.forEach(evalG);st.pop.sort((x,y)=>y.f-x.f);
-const before=st.pop.map(g=>({id:g.id,f:g.f}));
-const surv=st.pop.slice(0,8);
-const kids=surv.map(p=>({p:p.p.map(v=>v+gs()*st.sigma),pf:p.f,f:0,id:++uid,from:p.id}));
-kids.forEach(evalG);
-const wins=kids.filter(k=>k.f>k.pf).length;
-const old=st.sigma;st.sigma=Math.max(.03,Math.min(.8,st.sigma*(wins/8>.2?1.15:.88)));
-let fresh4=false;if(st.stuck){for(let i=4;i<8;i++){kids[i]=randG();evalG(kids[i])}st.stuck=false;st.immig++;fresh4=true}
-const prevP=st.best?st.best.p.slice():null;
-st.pop=surv.concat(kids).sort((x,y)=>y.f-x.f);
-st.prevF=st.best?st.best.f:0;st.best=st.pop[0];st.bestA=evalG(st.best);st.gen++;st.genT=tm;
-const p=purity(st.bestA);st.hist.push({g:st.gen,p});nameBins(st.bestA);
-st.evo={before,deleted:before.slice(8).map(b=>b.id),kids:kids.map(k=>k.id),wins,old,sig:st.sigma,fresh4,bestId:st.best.id,bestFrom:st.best.from};
-const m=mask();
-if(prevP)for(let k=0;k<K;k++){let s=0;for(let d=0;d<D;d++)if(m[d])s+=(st.best.p[k*D+d]-prevP[k*D+d])**2;s=Math.sqrt(s);st.fpMove[k]=s;if(s>.05){st.fpGen[k]=st.gen;if(!quiet&&s>.15&&st.gen>3)ev('fp',`Box ${GN[k]}'s fingerprint moved ${f2(s)}.`)}}
-if(!quiet)ev('evo',`16 brains scored, worst 8 deleted, ${wins} of 8 new copies beat their parent.`);
-if(st.sigma.toFixed(2)!==old.toFixed(2)&&Math.abs(st.sigma-old)/old>.12&&!quiet)ev('evo',`step size ${st.sigma>old?'up':'down'} to ${f2(st.sigma)} (learning how to learn).`);
-if(fresh4&&!quiet)ev('evo','stuck, so it added 4 fresh random brains to explore.');
-if(st.best.f>st.bestFit*1.005){st.bestFit=st.best.f;st.lastImp=st.gen}
-if(st.gen-st.lastImp>=6&&st.gen>=12)tryDrop()}
-function r2(d,others){
-const q=others.length;if(!q)return 0;const A=Array.from({length:q},()=>new Array(q+1).fill(0));
-for(const v of zs){for(let i=0;i<q;i++){for(let j=0;j<q;j++)A[i][j]+=v[others[i]]*v[others[j]];A[i][q]+=v[others[i]]*v[d]}}
-for(let i=0;i<q;i++)A[i][i]+=1e-6*zs.length;
-for(let i=0;i<q;i++){let pv=i;for(let r=i+1;r<q;r++)if(Math.abs(A[r][i])>Math.abs(A[pv][i]))pv=r;[A[i],A[pv]]=[A[pv],A[i]];const dv=A[i][i]||1e-9;for(let r=0;r<q;r++)if(r!==i){const f=A[r][i]/dv;for(let c=i;c<=q;c++)A[r][c]-=f*A[i][c]}}
-const beta=A.map((row,i)=>row[q]/(row[i]||1e-9));let sse=0,sst=0;
-for(const v of zs){let pr=0;for(let i=0;i<q;i++)pr+=beta[i]*v[others[i]];sse+=(v[d]-pr)**2;sst+=v[d]**2}
-return 1-sse/Math.max(1e-9,sst)}
-function tryDrop(){
-st.lastImp=st.gen;const m=mask(),A=[...Array(D).keys()].filter(d=>m[d]);let pick=-1,rr=0;
-if(A.length>4){for(const d of A.slice().sort((x,y)=>RT[y]-RT[x])){const q=r2(d,A.filter(o=>o!==d));if(q>=.9){pick=d;rr=q;break}}}
-if(pick>=0){st.auto[pick]=1;st.bestFit=-1;st.drops.push(pick);ev('trim',`switched off ${lc(pick)}: the other sensors already predict ${(rr*100).toFixed(0)}% of it. Belt now ${beltM().toFixed(1)} m.`);st.hl.trim=tm}
-else{st.stuck=true}}
-/* ---------- belt ---------- */
-const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,L={},playing=true,speed=1,stepping=false;
-function size(){const r=$('stage').getBoundingClientRect(),dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);draw()}
-const ro=new ResizeObserver(size);ro.observe($('stage'));
-function lay(){const s=20,u=W-40,m=mask(),ids=[...Array(D).keys()].filter(d=>m[d]),g=Math.min(64,u*.46/10),sort=s+g*ids.length+30,bg=(W-sort-16)/K;
-const by=Math.max(96,H*.34);L={s,g,bg,gates:ids.map((d,i)=>({d,i,x:s+g*(i+.5)})),sort,bx:Array.from({length:K},(_,j)=>sort+bg*(j+.5)),end:sort+bg*K,by,bt:by+46,bb:H-26}}
-function step(dt){
-tm+=dt;lay();const v=W/9*speed,m=mask();
-st.spawn-=dt;if(st.spawn<=0){const it=item();Object.assign(it,{px:L.s-14,py:L.by,bin:null,vy:0,fall:false});st.items.push(it);st.spawn=.85/speed}
-for(const it of st.items){
-if(!it.fall){const ox=it.px;it.px+=v*dt;for(const g of L.gates)if(ox<g.x&&it.px>=g.x){st.flash[g.d]=tm;st.rd[g.d]=it.x[g.d];st.hl.scan=tm}
-if(it.bin===null&&it.px>=L.sort-10){const zz=z(it.x);it.z=zz;it.bin=assign(st.best.p,zz,m);it.d=Array.from({length:K},(_,k)=>dist(st.best.p,zz,k,m));it.gen=st.gen;it.mask=m.slice();it.bp=st.best.p.slice();
-st.dec={it,t:tm};st.hl.sort=tm;st.hl.log=tm;logItem(it);st.sortedLog.unshift(it);st.sortedLog.length=Math.min(80,st.sortedLog.length);
-if(stepping){stepping=false;playing=false;$('play').textContent='Play';sel={t:'item',it};renderInsp()}
-pop('cSort');renderSort();renderNet();
-if(++st.since>=4){st.since=0;gen();st.hl.learn=tm;st.hl.evolve=tm;pop('cVar');pop('cEvo');renderAll()}}
-if(it.bin!==null&&it.px>=L.bx[it.bin])it.fall=true}
-else{it.vy+=900*dt;it.py+=it.vy*dt;if(it.py>=L.bb-8){st.bins[it.bin].push({m:it.m,id:it.id});if(st.bins[it.bin].length>60)st.bins[it.bin].shift();it.done=true}}}
-st.items=st.items.filter(it=>!it.done&&it.px<W+30);
-for(let i=0;i<st.fpDisp.length;i++)st.fpDisp[i]+=(st.best.p[i]-st.fpDisp[i])*Math.min(1,dt*6);
-if(sel.t==='guide'&&Math.floor(tm*4)!==Math.floor((tm-dt)*4))renderGuideHL()}
-function pop(id){const e=$(id);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
-function drawItem(m,x,y,hot){
-const c=cx;c.save();c.translate(x,y);
-if(hot){c.strokeStyle=Y;c.lineWidth=2;c.beginPath();c.arc(0,-12,19,0,6.3);c.stroke()}
-if(m===0){c.fillStyle='#9aa3ad';c.fillRect(-7,-22,14,22);c.fillStyle='#dfe4ea';c.fillRect(-7,-22,5,22);c.fillStyle='#c9cfd6';c.beginPath();c.ellipse(0,-22,7,2.5,0,0,6.3);c.fill()}
-else if(m===1){c.fillStyle='#5d6873';c.fillRect(-8,-20,16,20);c.fillStyle='#8f9aa5';for(let i=-16;i<0;i+=5)c.fillRect(-8,i,16,1.5);c.fillStyle='#b0b8c0';c.beginPath();c.ellipse(0,-20,8,2.5,0,0,6.3);c.fill()}
-else if(m===2){c.fillStyle='rgba(74,168,255,.85)';c.fillRect(-6,-20,12,20);c.fillRect(-3,-27,6,7);c.fillStyle='rgba(255,255,255,.5)';c.fillRect(-4,-18,3,16);c.fillStyle='#1d5fa8';c.fillRect(-3.5,-29,7,3)}
-else if(m===3){c.fillStyle='rgba(63,191,127,.9)';c.fillRect(-9,-20,18,20);c.fillStyle='#2b7d55';c.fillRect(-7,-24,14,4);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-6,-17,4,14)}
-else if(m===4){c.fillStyle='#f4f1e8';c.beginPath();c.moveTo(-11,0);c.lineTo(-9,-6);c.lineTo(10,-8);c.lineTo(11,0);c.closePath();c.fill()}
-else{c.fillStyle='#b9854d';c.fillRect(-10,-14,20,14);c.fillStyle='#d3a36a';c.fillRect(-10,-14,20,4)}
-c.restore()}
-function rr(x,y,w,h,r){const c=cx;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function draw(){
-if(!W||!st)return;lay();const c=cx,m=mask();
-c.fillStyle='#0e1114';c.fillRect(0,0,W,H);
-c.fillStyle='#13171b';c.fillRect(0,L.by+18,W,H);
-c.font='600 12px Inter,sans-serif';c.fillStyle='#9aa2ab';c.textAlign='left';
-c.fillText('SENSORS · each arch gives one number 0–1',L.s,18);c.fillText('BOXES · each has a fingerprint (bars) it compares items to',L.sort,18);
-c.fillStyle='#2c3137';c.fillRect(L.s-10,L.by,L.end-L.s+10,12);
-c.fillStyle='#3a4047';const off=(tm*W/9*speed)%16;for(let x=L.s-10+off;x<L.end;x+=16)c.fillRect(x,L.by+2,3,8);
-c.textAlign='center';
-for(const g of L.gates){const on=tm-st.flash[g.d]<.2,hw=L.g*.38,sel_=sel.t==='sensor'&&sel.d===g.d;c.fillStyle=on||sel_?Y:'#59616b';c.fillRect(g.x-hw,L.by-52,3,52);c.fillRect(g.x+hw-3,L.by-52,3,52);c.fillRect(g.x-hw,L.by-56,hw*2,6);
-c.fillStyle=on||sel_?Y:'#c9ccd0';c.font='600 12px Inter,sans-serif';c.fillText(SH[g.d],g.x,L.by-(g.i%2?78:64));
-if(tm-st.flash[g.d]<1){c.fillStyle='#fff';c.font='700 12px JetBrains Mono,monospace';c.fillText(f2(st.rd[g.d]),g.x,L.by-34)}}
-/* sort gate */
-c.strokeStyle='#59616b';c.setLineDash([4,4]);c.beginPath();c.moveTo(L.sort-10,L.by-60);c.lineTo(L.sort-10,L.by+12);c.stroke();c.setLineDash([]);
-const ids=[...Array(D).keys()].filter(d=>m[d]);
-for(let k=0;k<K;k++){const x=L.bx[k],w=L.bg*.86,top=L.bt,h=L.bb-L.bt,mm=st.nameM[k],selB=sel.t==='box'&&sel.k===k;
-c.fillStyle='#1a1f24';rr(x-w/2,top,w,h,8);c.fill();c.lineWidth=selB?2.5:1;c.strokeStyle=selB?GC[k]:'#2c333b';c.stroke();
-c.fillStyle=GC[k];c.fillRect(x-w/2+8,top+6,w-16,3);
-c.fillStyle='#eeece6';c.font='800 18px "Big Shoulders Display",sans-serif';c.textAlign='left';c.fillText('Box '+GN[k],x-w/2+8,top+26);
+if(typeof module!=="undefined")module.exports={runTraining,SENSORS,READ,MATS,RNG};
 
-/* fingerprint bars */
-const fy=top+34,fh=34,bw=(w-16)/Math.max(1,ids.length);c.fillStyle='#0f1215';c.fillRect(x-w/2+8,fy,w-16,fh);
-ids.forEach((d,i)=>{const v=1/(1+Math.exp(-st.fpDisp[k*D+d]*1.3)),bh=Math.max(1,v*(fh-4));c.fillStyle=GC[k];c.globalAlpha=.85;c.fillRect(x-w/2+8+i*bw+1,fy+fh-2-bh,Math.max(1,bw-2),bh);c.globalAlpha=1});
-c.textAlign='left';if(tm-st.genT<1.4&&st.fpMove[k]>.05){c.fillStyle=Y;c.font='700 10px JetBrains Mono,monospace';c.fillText('moved '+f2(st.fpMove[k]),x-w/2+8,fy+fh+12)}else{c.fillStyle='#9aa2ab';c.font='500 10px Inter,sans-serif';c.fillText('fingerprint',x-w/2+8,fy+fh+12)}
-/* chips */
-const cs=Math.max(5,Math.min(10,(w-16)/8)),cols=Math.max(1,Math.floor((w-14)/(cs+2)));
-st.bins[k].forEach((b,i)=>{const cxp=x-w/2+7+(i%cols)*(cs+2),cyp=L.bb-8-cs-Math.floor(i/cols)*(cs+2);if(cyp<fy+fh+18)return;c.fillStyle=MAT[b.m].c;c.fillRect(cxp,cyp,cs,cs);if(mm>=0&&b.m!==mm){c.strokeStyle=RED;c.lineWidth=1.5;c.strokeRect(cxp-.5,cyp-.5,cs+1,cs+1)}})}
-for(const it of st.items)drawItem(it.m,it.px,it.py,sel.t==='item'&&sel.it===it);
-/* decision bubble with maths */
-const D0=st.dec;if(D0&&!D0.it.done&&tm-D0.t<2.2/Math.sqrt(speed)&&D0.it.bin<K){const it=D0.it,k=it.bin;
-c.strokeStyle=GC[k];c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.moveTo(it.px,it.py+4);c.quadraticCurveTo(it.px,L.bt-10,L.bx[k],L.bt);c.stroke();c.setLineDash([]);
-const o=it.d.map((v,j)=>[v,j]).sort((a,b)=>a[0]-b[0]).slice(0,3),bx=Math.min(W-170,Math.max(8,it.px-80)),byy=8+26;
-c.fillStyle='rgba(15,18,21,.95)';rr(bx,byy,160,20+o.length*17,8);c.fill();c.strokeStyle=Y;c.lineWidth=1;c.stroke();
-c.font='600 11px Inter,sans-serif';c.fillStyle='#9aa2ab';c.textAlign='left';c.fillText('distance to each box',bx+10,byy+15);
-o.forEach(([v,j],i)=>{c.font=(i?'500':'700')+' 12px JetBrains Mono,monospace';c.fillStyle=i?'#eeece6':Y;c.fillText(`d(${GN[j]}) = ${f2(v)}${i?'':'  → Box '+GN[j]}`,bx+10,byy+32+i*17)})}
-if(tm-st.genT<1.4&&st.gen){const msg=`EVOLVE · gen ${st.gen} · 16 brains re-sorted ${st.log.length} items · worst 8 deleted · fingerprints nudged`;c.font='600 12px Inter,sans-serif';const w=Math.min(L.sort-24,c.measureText(msg).width+20);c.fillStyle='rgba(255,204,0,.95)';rr(8,H-24,w,20,6);c.fill();c.fillStyle='#111';c.textAlign='left';c.fillText(msg,18,H-10)}}
-function hit(px,py){
-for(const it of st.items){if(Math.abs(px-it.px)<14&&py>it.py-30&&py<it.py+6)return{t:'item',it}}
-for(const g of L.gates)if(Math.abs(px-g.x)<L.g*.45&&py>L.by-90&&py<L.by+10)return{t:'sensor',d:g.d};
-for(let k=0;k<K;k++){const w=L.bg*.86;if(Math.abs(px-L.bx[k])<w/2&&py>L.bt&&py<L.bb)return{t:'box',k}}
-return null}
-cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top);sel=h||{t:'guide'};renderInsp();draw()});
-let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(playing){step(dt);draw()}requestAnimationFrame(frame)}
-/* ---------- maths cards ---------- */
-const curP=()=>st.hist.length?st.hist.at(-1).p:0;
-function renderKpis(){const p=curP();
-$('kpis').innerHTML=[[st.gen,'generation'],[pct(p),'right box'],[act()+'/'+st.user.reduce((a,b)=>a+b,0),'sensors on'],[beltM().toFixed(1)+' m','belt'],[ipm(mask()),'items / min']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}
-function renderSort(){const D0=st.dec;if(!D0){$('sortRows').innerHTML='';$('sortTxt').textContent='Waiting for the first item to reach the boxes.';return}
-const it=D0.it,mx=Math.max(...it.d);
-$('sortRows').innerHTML=it.d.map((v,k)=>`<div class="rw${k===it.bin?' win':''}"><span>Box ${GN[k]}</span><span class="t"><i style="width:${Math.max(3,v/mx*100)}%;background:${GC[k]}"></i></span><b>${f2(v)}</b></div>`).join('');
-$('sortTxt').textContent=`Shortest distance wins, so this item goes to Box ${GN[it.bin]}. Click for the full sum.`}
-function renderNet(){const s=$('net'),w=s.clientWidth,h=s.clientHeight;if(!w)return;const m=mask(),ids=[...Array(D).keys()].filter(d=>m[d]),it=st.dec&&st.dec.it;
-const lx=46,rx=w-34,sy=i=>10+i*(h-20)/Math.max(1,ids.length-1),ky=k=>10+k*(h-20)/Math.max(1,K-1);let o='';
-ids.forEach((d,i)=>{for(let k=0;k<K;k++){const v=st.best.p[k*D+d],a=Math.min(1,Math.abs(v)/2.2),hot=it&&k===it.bin;o+=`<line x1="${lx}" y1="${sy(i)}" x2="${rx}" y2="${ky(k)}" stroke="${GC[k]}" stroke-opacity="${(hot?.25:.05)+a*(hot?.75:.35)}" stroke-width="${hot?1.8:1}"/>`}});
-ids.forEach((d,i)=>{const v=it?it.x[d]:0;o+=`<circle cx="${lx}" cy="${sy(i)}" r="5" fill="#eeece6" fill-opacity="${.25+v*.75}"/><text x="${lx-9}" y="${sy(i)+4}" text-anchor="end" font-size="11" fill="#9aa2ab">${SH[d]}</text>`});
-for(let k=0;k<K;k++){const hot=it&&k===it.bin;o+=`<circle cx="${rx}" cy="${ky(k)}" r="${hot?9:7}" fill="${GC[k]}" stroke="${hot?'#fff':'none'}" stroke-width="2"/><text x="${rx+13}" y="${ky(k)+4}" font-size="12" font-weight="700" fill="#eeece6">${GN[k]}</text>`}
-s.innerHTML=o}
-function renderVar(){if(!zs.length){$('varRows').innerHTML='';$('varTxt').textContent='Starts once the run log has a few items.';return}const S=score(st.bestA,mask()),mx=Math.max(...S.wk,1e-6);
-$('varF').innerHTML=`score = between ÷ inside = ${f2(S.b)} ÷ ${f2(S.w)} = <b>${(S.b/S.w).toFixed(1)}</b>`;
-$('varRows').innerHTML=S.wk.map((v,k)=>`<div class="rw"><span>Box ${GN[k]}</span><span class="t"><i style="width:${Math.max(2,v/mx*100)}%;background:${GC[k]}"></i></span><b>${S.n[k]?f2(v):'empty'}</b></div>`).join('');
-$('varTxt').textContent='Bars = spread inside each box (variance). Shorter is tighter.'}
-function renderEvo(){const E=st.evo;
-$('brains').innerHTML=E?E.before.map((b,i)=>{const mx=E.before[0].f||1;return`<div class="bc${i>=8?' dead':''}${b.id===st.best.id||b.id===E.bestFrom?' best':''}" data-b="${i}" title="Brain ranked ${i+1}"><i style="height:${Math.max(6,b.f/mx*100)}%"></i></div>`}).join(''):st.pop.map(()=>'<div class="bc"></div>').join('');
-$('evoTxt').innerHTML=E?`Gen ${st.gen}: top 8 kept, bottom 8 <span style="color:var(--red)">deleted</span>, each survivor makes a nudged copy. ${E.wins}/8 copies beat their parent.`:'Every 4 items, 16 brains compete on the run log.';
-const s=$('spark'),w=s.clientWidth,h=s.clientHeight,hs=st.hist;if(!w||hs.length<2){s.innerHTML='';return}
-const X=i=>i/(hs.length-1)*(w-50),Yv=p=>h-4-nines(p)/3*(h-10);
-s.innerHTML=`<polyline points="${hs.map((r,i)=>X(i)+','+Yv(r.p)).join(' ')}" fill="none" stroke="#ffcc00" stroke-width="2"/><text x="${w}" y="${Math.max(12,Yv(hs.at(-1).p)+4)}" text-anchor="end" font-size="12" font-weight="700" fill="#eeece6">${pct(hs.at(-1).p)}</text>`}
-/* ---------- inspector ---------- */
-const STEPS=[['scan','Scan','Each sensor arch gives the item one number.'],['sort','Sort','Distance to every box fingerprint; the closest box wins.'],['log','Log','The readings are saved to the run log it learns from.'],['learn','Grade','Variance: are boxes tight inside and far apart?'],['evolve','Evolve','16 brains compete. Worst 8 deleted, best 8 copied with nudges.'],['trim','Trim','Sensors the others already predict get switched off.']];
-function guide(){return`<h2>How WALL-E thinks</h2><p class="small">It never knows what metal or plastic is. It only notices items read differently, and keeps whatever arrangement makes tight, separate boxes.</p><ol class="steps" id="steps">${STEPS.map(([k,t,d],i)=>`<li data-s="${k}"><span class="n">${i+1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol><p class="small">Click any item, sensor arch, box, brain, or card below the belt to see its numbers.</p>`}
-function renderGuideHL(){const el=$('steps');if(!el)return;for(const li of el.children){const k=li.dataset.s;li.classList.toggle('on',tm-(st.hl[k]??-9)<.9)}}
-function vecRows(vals,ids,col){return ids.map(d=>`<div class="rw"><span>${SH[d]}</span><span class="t"><i style="width:${clip(vals[d])*100}%;background:${col}"></i></span><b>${f2(vals[d])}</b></div>`).join('')}
-function inspItem(it){const m=it.mask||mask(),ids=[...Array(D).keys()].filter(d=>m[d]);
-if(it.bin===null)return`<button class="back" data-v="guide">← How it works</button><h2>Item #${it.id}</h2><span class="tag">still being scanned</span><p class="small">Really a ${MAT[it.m].n.toLowerCase()} (WALL-E can't see this).</p><h3>Readings so far</h3>${vecRows(it.x,ids.filter(d=>{const g=L.gates.find(g=>g.d===d);return g&&it.px>=g.x}),'#eeece6')||'<p class="small">Not under an arch yet.</p>'}`;
-const k=it.bin,terms=ids.map(d=>[d,(it.z[d]-it.bp[k*D+d])**2]).sort((a,b)=>b[1]-a[1]);
-return`<button class="back" data-v="guide">← How it works</button><h2>Item #${it.id} → Box ${GN[k]}</h2><span class="tag">sorted at generation ${it.gen}</span><span class="tag" style="background:${MAT[it.m].c};color:#111">really: ${MAT[it.m].n.toLowerCase()}</span>
-<p class="small">WALL-E only sees these numbers. It never sees the label.</p><h3 style="margin:8px 0 4px">1. Raw readings (0–1)</h3>${vecRows(it.x,ids,'#eeece6')}
-<h3 style="margin:10px 0 4px">2. Squared Euclidean distance to each box</h3><p class="small" style="margin:0 0 4px">Aka total squared error: subtract, square, add up.</p><div class="calc">Readings are first rescaled (z-scores) so every sensor counts equally.<br>d(${GN[k]}) = ${terms.slice(0,3).map(([d,v])=>`(${SH[d]} ${f2(it.z[d])} − ${f2(it.bp[k*D+d])})²`).join(' + ')}${terms.length>3?` + ${terms.length-3} more`:''}<br>= <span class="w">${f2(it.d[k])}</span></div>
-${it.d.map((v,j)=>`<div class="rw${j===k?' win':''}"><span>Box ${GN[j]}</span><span class="t"><i style="width:${Math.max(3,v/Math.max(...it.d)*100)}%;background:${GC[j]}"></i></span><b>${f2(v)}</b></div>`).join('')}
-<p class="small" style="margin-top:6px">Smallest distance wins: Box ${GN[k]}.${st.nameM[k]>=0&&st.nameM[k]!==it.m?' <span style="color:var(--red)">That box is mostly '+MAT[st.nameM[k]].n.toLowerCase()+'s, so this one is a mistake WALL-E will learn from.</span>':''}</p>`}
-function inspBox(k){const m=mask(),ids=[...Array(D).keys()].filter(d=>m[d]),S=zs.length?score(st.bestA,m):null,fp=Array.from({length:D},(_,d)=>1/(1+Math.exp(-st.best.p[k*D+d]*1.3))),t=st.tally?st.tally[k]:[0,0,0,0,0,0],n=t.reduce((a,b)=>a+b,0);
-return`<button class="back" data-v="guide">← How it works</button><h2 style="color:${GC[k]}">Box ${GN[k]}</h2><span class="tag">fingerprint last moved at gen ${st.fpGen[k]}</span><span class="tag">moved ${f2(st.fpMove[k])} last gen</span>
-<p class="small">A fingerprint is this box's "typical item": one weight per sensor. Items go to the box whose fingerprint they're closest to. Evolution nudges these numbers every generation.</p>
-<h3 style="margin:8px 0 4px">Fingerprint (weights, shown 0–1)</h3>${vecRows(fp,ids,GC[k])}
-<div class="kv"><span>Items in the log</span><b>${n}</b><span>Spread inside (variance)</span><b>${S&&S.n[k]?f2(S.wk[k]):'empty'}</b></div>
-<h3 style="margin:8px 0 4px">What's really inside (our check)</h3>${t.map((c,i)=>c?`<div class="rw"><span><span class="sw" style="background:${MAT[i].c}"></span></span><span>${MAT[i].n}</span><b>${c}</b></div>`:'').join('')||'<p class="small">Empty so far.</p>'}
-<p class="small">WALL-E never sees these names. Only we do.</p>`}
-function inspSensor(d){const m=mask(),on=m[d],others=[...Array(D).keys()].filter(o=>m[o]&&o!==d),q=zs.length&&on?r2(d,others):null;
-return`<button class="back" data-v="guide">← How it works</button><h2>${SN[d]}</h2><span class="tag">${DEV[d]}</span><span class="tag">${RT[d]} s per item</span><span class="tag" style="${st.auto[d]?'background:var(--y);color:#111':''}">${!st.user[d]?'off (you)':st.auto[d]?'switched off by WALL-E':'on'}</span>
-<p>The difference it notices: <b>${DIFF[d]}</b>.</p>${q!==null?`<div class="calc">How much the other ${others.length} sensors already predict it:<br>R² = <span class="w">${(q*100).toFixed(0)}%</span> ${q>=.9?'(spare: a candidate to switch off)':'(adds new information)'}</div>`:''}
-<h3 style="margin:8px 0 4px">Typical reading per material</h3>${MAT.map((M,i)=>cfg.mats[i]?`<div class="rw"><span><span class="sw" style="background:${M.c}"></span></span><span class="t"><i style="width:${M.mu[d]*100}%;background:#eeece6"></i></span><b>${f2(M.mu[d])}</b></div>`:'').join('')}
-<p style="margin-top:10px"><button data-tog="${d}">${st.user[d]&&!st.auto[d]?'Switch this sensor off':'Switch this sensor on'}</button></p>`}
-function inspBrain(i){const E=st.evo;if(!E)return guide();const b=E.before[i];
-return`<button class="back" data-v="guide">← How it works</button><h2>Brain ranked #${i+1}</h2><span class="tag" style="${i>=8?'background:var(--red);color:#111':'background:var(--ok);color:#111'}">${i>=8?'deleted this generation':'survived this generation'}</span>
-<div class="kv"><span>Score</span><b>${f2(b.f)}</b><span>Best score</span><b>${f2(E.before[0].f)}</b></div>
-<p>A brain is one complete set of fingerprints, one per box. All 16 re-sort the whole run log and get graded with the variance score.</p><p>${i>=8?'It finished in the bottom half, so it was deleted. The run log itself is never deleted.':'It finished in the top half, so it was kept and made one copy of itself with every fingerprint nudged a little ('+f2(E.old)+' step size).'}</p>`}
-function inspInfo(v){const m={
-sortinfo:`<h2>1 · Sort by distance</h2><span class="tag">squared Euclidean distance</span><span class="tag">aka total squared error</span><div class="calc">d(box) = Σ (reading − fingerprint)²<br>box chosen = the one with the smallest d</div><p>For each box, WALL-E takes every sensor that is switched on, subtracts the box's fingerprint value, squares it and adds them up. That's the distance. The smallest distance wins. It's the same as measuring distance on a map, just with 10 directions instead of 2.</p>
-<h3 style="margin:12px 0 4px">Worked example: 3 sensors, 2 boxes</h3>
-<div class="kv"><span>Item reads</span><b class="mono">weight 0.2 · cond 0.9 · NIR 0.7</b><span>Box A fingerprint</span><b class="mono">weight 0.2 · cond 0.8 · NIR 0.6</b><span>Box B fingerprint</span><b class="mono">weight 0.6 · cond 0.1 · NIR 0.3</b></div>
-<div class="calc">d(A) = (0.2 − 0.2)² + (0.9 − 0.8)² + (0.7 − 0.6)²<br>&nbsp;&nbsp;&nbsp;&nbsp; = 0 + 0.01 + 0.01 = <span class="w">0.02</span><br><br>d(B) = (0.2 − 0.6)² + (0.9 − 0.1)² + (0.7 − 0.3)²<br>&nbsp;&nbsp;&nbsp;&nbsp; = 0.16 + 0.64 + 0.16 = 0.96<br><br>0.02 &lt; 0.96 → <span class="w">Box A</span></div>
-<h3 style="margin:12px 0 4px">Why square it?</h3><p><b>No minus signs:</b> −0.4 and +0.4 both become 0.16, so misses can't cancel out.<br><b>Big misses count more:</b> a 0.1 miss adds 0.01, a 0.8 miss adds 0.64.</p><p><b>Why no square root?</b> Real straight-line distance is √0.02 ≈ 0.14. Taking the root never changes which box is closest, so WALL-E skips it.</p><p class="small">Same as the assignment step in k-means (nearest-centroid). The real belt does this with 10 sensors and 6 boxes, after rescaling each sensor so they all count equally. Click an item on the belt to see its full sum.</p>`,
-brain:`<h2>2 · The brain</h2><p>A tiny one-layer network: sensors on the left, boxes on the right. Each line is a weight. All the weights going into one box are that box's <b>fingerprint</b>.</p><p>When an item arrives, its readings light up the left side, and the box whose weights match best lights up on the right.</p><p class="small">Training doesn't use backpropagation here: the weights are improved by evolution (card 4).</p>`,
-varinfo:`<h2>3 · Grade with variance</h2><div class="calc">variance = average of (value − box average)²<br>score = spread between boxes ÷ spread inside boxes</div><p>Inside a good box, items read alike: low variance. Different boxes should sit far apart: high spread between. A high score means tight, separate boxes.</p><p>There's no answer key. WALL-E never knows it's "correct", only that the score went up.</p><p class="small">Your hand check: three clean cans → 0.027 + 0.007 + 0.007 = 0.04, a tight box.</p>`,
-evoinfo:`<h2>4 · Evolve</h2><ol><li>16 brains (sets of fingerprints) each re-sort the whole run log in simulation.</li><li>Each gets the variance score.</li><li>The worst 8 are deleted.</li><li>Each of the best 8 makes one copy with small random nudges.</li><li>Back to 16. Repeat every 4 items.</li></ol><p>It also learns how to learn: if more than 1 in 5 copies beat their parent it takes bigger steps, otherwise smaller. When stuck, it adds random brains. When a sensor only repeats the others, it switches it off.</p><p class="small">Line = % in the right box (our check), on a "nines" scale.</p>`};return`<button class="back" data-v="guide">← How it works</button>`+m[v]}
-function renderInsp(){const b=$('ibody');let h;
-if(sel.t==='item')h=inspItem(sel.it);else if(sel.t==='box')h=inspBox(sel.k);else if(sel.t==='sensor')h=inspSensor(sel.d);else if(sel.t==='brain')h=inspBrain(sel.i);else if(sel.t==='info')h=inspInfo(sel.v);else h=guide();
-b.innerHTML=h;if(sel.t==='guide')renderGuideHL()}
-function renderLog(){$('evlog').innerHTML=(st.ev.length?st.ev:[{c:'',t:'Changes appear here as WALL-E learns.'}]).slice(0,12).map(e=>`<li class="${e.c}">${e.t}</li>`).join('')}
-$('ibody').addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(v){sel=v.dataset.v==='guide'?{t:'guide'}:{t:'info',v:v.dataset.v};renderInsp();return}
-const tg=e.target.closest('[data-tog]');if(tg){toggleSensor(+tg.dataset.tog);renderInsp()}});
-for(const id of ['cSort','cNet','cVar','cEvo'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){sel={t:'brain',i:+b.dataset.b}}else sel={t:'info',v:$(id).dataset.v};renderInsp()});
-/* ---------- setup + results ---------- */
-function toggleSensor(d){const on=!(st.user[d]&&!st.auto[d]);if(!on&&act()<=2)return;cfg.user[d]=on?1:0;st.user[d]=on?1:0;if(on)st.auto[d]=0;st.bestFit=-1;st.lastImp=st.gen;ev('trim',`you switched ${on?'on':'off'} ${lc(d)}.`);renderSetup();renderAll();draw()}
-function renderSetup(){
-$('sensT').innerHTML=SN.map((n,d)=>`<label class="tog"><input type="checkbox" data-s="${d}" ${st.user[d]&&!st.auto[d]?'checked':''}><span><b>${n}</b><small>${DIFF[d]} · ${RT[d]} s${st.auto[d]?' · switched off by WALL-E':''}</small></span></label>`).join('');
-$('matT').innerHTML=MAT.map((M,i)=>`<label class="tog"><input type="checkbox" data-m="${i}" ${cfg.mats[i]?'checked':''}><span><span class="sw" style="background:${M.c}"></span>${M.n}</span></label>`).join('')}
-$('sensT').onchange=e=>{const d=e.target.dataset.s;if(d!==undefined)toggleSensor(+d)};
-$('matT').onchange=e=>{const i=e.target.dataset.m;if(i===undefined)return;cfg.mats[i]=e.target.checked?1:0;if(!cfg.mats.some(v=>v)){cfg.mats[i]=1;e.target.checked=true}};
-$('kSel').onchange=e=>{cfg.k=e.target.value};
-function renderResults(){const S0=st.start,p=curP(),m=mask(),i0=S0.ipm,i1=ipm(m),sh=480,w0=Math.round((1-S0.p)*i0*sh),w1=Math.round((1-p)*i1*sh);
-$('resNums').innerHTML=[[`${pct(S0.p)} → ${pct(p)}`,'items in the right box'],[`${Math.round((1-S0.p)*1000)} → ${Math.round((1-p)*1000)}`,'wrong-box items per 1,000'],[`${S0.n} → ${act()}`,'sensors running'],[`${S0.belt.toFixed(1)} → ${beltM().toFixed(1)} m`,'belt length'],[`${i0} → ${i1}`,'items per minute'],[`${w0.toLocaleString()} → ${w1.toLocaleString()}`,'mistakes per 8-hour shift']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
-const dr=st.drops.map(lc);
-$('resSum').textContent=st.gen<3?'The run has only just started. Let it play, or press Fast-forward.':`After ${st.gen} generations WALL-E puts ${pct(p)} of items in the right box, up from ${pct(S0.p)}. `+(dr.length?`It switched off ${andList(dr)}, so the belt is ${(S0.belt-beltM()).toFixed(1)} m shorter and handles ${i1} items a minute instead of ${i0}. `:'It has not found a spare sensor yet. ')+`Over an 8-hour shift that's ${((i1-i0)*sh).toLocaleString()} more items with ${w1.toLocaleString()} mistakes instead of ${w0.toLocaleString()}. Nobody labelled anything.`}
-function openOv(id){$(id).classList.add('open');$(id).querySelector('button').focus()}
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('open'));
-document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.open').forEach(o=>o.classList.remove('open'))});
-function renderAll(){renderKpis();renderSort();renderNet();renderVar();renderEvo();renderLog();if(sel.t!=='guide'&&sel.t!=='item')renderInsp();if($('resOv').classList.contains('open'))renderResults()}
-const ro2=new ResizeObserver(()=>{renderNet();renderEvo()});ro2.observe($('net'));ro2.observe($('spark'));
-function boot(){fresh();for(let i=0;i<48;i++)logItem(item());stats();zs=st.log.map(r=>z(r.x));st.pop.forEach(evalG);st.pop.sort((x,y)=>x.f-y.f);st.best=st.pop[0];st.bestA=evalG(st.best);st.fpDisp=st.best.p.slice();
-const p0=purity(st.bestA);st.hist.push({g:0,p:p0});nameBins(st.bestA);st.start={p:p0,n:act(),belt:beltM(),ipm:ipm(mask())};
-ev('','started with a random brain that has never seen an item.');sel={t:'guide'};renderSetup();renderAll();renderInsp();size()}
-$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
-$('stepb').onclick=()=>{stepping=true;playing=true;$('play').textContent='Pause'};
-$('speed').oninput=e=>{speed=+e.target.value};
-$('ff').onclick=()=>{for(let g=0;g<60;g++){for(let i=0;i<4;i++)logItem(item());gen(true)}ev('evo','fast-forwarded 60 generations.');st.fpDisp=st.best.p.slice();renderAll();draw();renderResults();openOv('resOv')};
-$('resB').onclick=()=>{renderResults();openOv('resOv')};
-$('setB').onclick=()=>{renderSetup();openOv('setOv')};
-$('reset').onclick=()=>{seed=Math.floor(rnd()*2e9)+1;boot()};
-$('apply').onclick=()=>{seed=Math.floor(rnd()*2e9)+1;$('setOv').classList.remove('open');boot()};
-if(matchMedia('(prefers-reduced-motion: reduce)').matches){playing=false;$('play').textContent='Play'}
-boot();requestAnimationFrame(frame);
-}
 </script>
-<style>
-@media (max-width:1100px){body{overflow:auto}.app{height:auto}.main{grid-template-columns:minmax(0,1fr)}.left{border-right:0}.stage{height:56vh}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.insp{min-height:70vh}}
-@media (max-width:600px){.strip{grid-template-columns:minmax(0,1fr)}.ctl{margin-left:0}.kpi{min-width:62px}}
-</style>
+<script>
+"use strict";
+// ---------- the trained run every scene replays ----------
+const SEED=45, RUN=runTraining(SEED,160), H=RUN.hist, LAST=H.length-1;
+const FIRST_DROP=H.findIndex(h=>h.ev&&h.ev.drop!=null); // round where the first spare sensor goes
+const PRE=FIRST_DROP-1;                                      // last round with all ten sensors
+const pct=v=>(v*100).toFixed(v>=.995&&v<1?1:0)+"%";
+const HINT=["how heavy","how dense","conducts?","heats up","which plastic","is it steel","tap sound","paper glow","how it bounces","how shiny"];
+const SPEED=0.6, TS=1.5;             // belt m/s (walle.py) and replay speed
+const cycle=m=>Math.max(...READ.filter((_,i)=>m[i]))+0.25;   // walle.py: slowest active sensor + 0.25 s handling
+const perMin=m=>Math.round(60/cycle(m));
+const ALL=Array(10).fill(true), FINAL=H[LAST].mask;
+const LETTERS="ABCDEF";
+// box -> material it mostly holds (judges only), per round
+function boxMap(gi){const h=H[gi],r=RNG(991+gi),cnt=Array.from({length:6},()=>Array(6).fill(0));
+ for(let n=0;n<600;n++){const m=n%6,x=MATS[m].sig.map(v=>Math.min(1,Math.max(0,v+r.n()*.05)));cnt[assignOne(gi,x)][m]++}
+ return cnt.map(c=>c.indexOf(Math.max(...c)))}
+function dists(gi,x){const h=H[gi];const z=x.map((v,i)=>(v-h.mean[i])/h.sd[i]);
+ return h.P.map(p=>{let s=0;for(let i=0;i<10;i++)if(h.mask[i])s+=(z[i]-p[i])**2;return s})}
+function assignOne(gi,x){const d=dists(gi,x);return d.indexOf(Math.min(...d))}
+const MAPS={};const mapOf=gi=>MAPS[gi]||(MAPS[gi]=boxMap(gi));
+// which sensor each spare one copies (strongest correlation over the materials' readings)
+function partner(s,mask){let best=-1,bc=-2;for(let o=0;o<10;o++){if(o===s||!mask[o])continue;
+ const a=MATS.map(m=>m.sig[s]),b=MATS.map(m=>m.sig[o]),ma=a.reduce((x,y)=>x+y)/6,mb=b.reduce((x,y)=>x+y)/6;
+ let sab=0,saa=0,sbb=0;a.forEach((v,i)=>{sab+=(v-ma)*(b[i]-mb);saa+=(v-ma)**2;sbb+=(b[i]-mb)**2});const c=sab/Math.sqrt(saa*sbb);if(c>bc){bc=c;best=o}}return best}
+
+// ---------- colours from CSS ----------
+let C={};function readColours(){const cs=getComputedStyle(document.documentElement);["bg","ink","panel","belt","slat","or","mut","line","soft"].forEach(k=>C[k]=cs.getPropertyValue("--"+k).trim());
+ // color-mix values aren't usable in canvas everywhere: derive solid ones
+ const dark=document.documentElement.dataset.theme==="dark";C.mut=dark?"#8E93A0":"#6B6E76";C.line=dark?"#2A3245":"#D9D7D0";C.soft=dark?"#1A2132":"#E6E4DD"}
+
+// ---------- item icons (top-down) ----------
+function icon(g,mat,X,Y,s,opt={}){g.save();g.translate(X,Y);if(opt.rot)g.rotate(opt.rot);
+ g.lineWidth=Math.max(1.2,s*.07);g.strokeStyle=C.ink==="#F2F0EA"&&!opt.onBelt?"#0B0F19":"#0B0F19";g.fillStyle="#F2F0EA";
+ const R=s/2,circle=(r)=>{g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke()};
+ switch(mat){
+  case 0: circle(R*.78);g.beginPath();g.arc(0,0,R*.5,0,7);g.stroke();g.fillStyle="#0B0F19";g.fillRect(-R*.12,-R*.42,R*.24,R*.3);break; // aluminium can: ring + tab
+  case 1: circle(R*.82);for(const k of [.62,.42])
+   {g.beginPath();g.arc(0,0,R*k,0,7);g.stroke()}break;                                                                    // steel can: ribbed lid
+  case 2: g.beginPath();g.roundRect(-R,-R*.38,R*1.62,R*.76,R*.38);g.fill();g.stroke();g.fillStyle="#0B0F19";g.fillRect(R*.62,-R*.2,R*.38,R*.4);break; // bottle + cap
+  case 3: circle(R*.92);g.lineWidth*=1.8;g.beginPath();g.arc(0,0,R*.66,0,7);g.stroke();break;                             // jar: wide lid
+  case 4: g.beginPath();g.rect(-R*.85,-R*.62,R*1.7,R*1.24);g.fill();g.stroke();g.lineWidth*=.6;for(const y of [-.25,0,.25]){g.beginPath();g.moveTo(-R*.55,R*y);g.lineTo(R*.55,R*y);g.stroke()}break; // paper
+  case 5: g.beginPath();g.rect(-R*.82,-R*.82,R*1.64,R*1.64);g.fillStyle="#D9CBB4";g.fill();g.stroke();g.beginPath();g.moveTo(-R*.82,0);g.lineTo(R*.82,0);g.stroke();g.fillStyle="#0B0F19";g.fillRect(-R*.82,-R*.1,R*1.64,R*.2);break; // box + tape
+ }
+ if(opt.ring){g.lineWidth=Math.max(2.5,s*.1);g.strokeStyle=opt.ring;g.beginPath();g.arc(0,0,R*1.25,0,7);g.stroke()}
+ g.restore()}
+
+// ---------- one sorting line ----------
+class Line{
+ constructor(o){Object.assign(this,{mode:"line",gi:null,slow:1,seed:7,labels:true,title:null,note:null,guided:false,dwell:1.1,decide:4,binHold:.8,hold:0},o);
+  this.mask=[...(o.mask||ALL)];this.w=this.mask.map(m=>m?.6:0);this.items=[];this.piles=Array.from({length:6},()=>[]);this.counts=Array(6).fill(0);
+  this.t=0;this.rng=RNG(this.seed);this.next=this.lanes().map((_,i)=>i*.37);this.arms={};this.mixed=0;this.last=null;this.sorted=0;this.wrong=0}
+ lanes(){return this.mode==="twin"?[-.4,.4]:[0]}
+ zone(){return this.w.reduce((a,b)=>a+b,0)}
+ binRun(){return this.mode==="folded"?1.2:2.4}
+ len(){return this.zone()+this.binRun()}
+ floorW(){return this.mode==="line"?.8:1.2}
+ yr(){return this.mode==="line"?[-.2,.6]:[-.6,.6]}
+ bin(b){const z=this.zone();if(this.mode==="line")return{x:z+.2+.4*b,y:.4};if(this.mode==="folded")return{x:z+.2+.4*(b%3),y:b<3?.4:-.4};return{x:z+.2+.4*b,y:0}}
+ setMask(m){this.mask=[...m]}
+ update(rdt){let dt=rdt*TS*this.slow;
+  if(this.hold>0){this.hold-=rdt;for(const k in this.arms){this.arms[k]+=dt;if(this.arms[k]>.7)delete this.arms[k]}return}
+  this.t+=dt;
+  for(let i=0;i<10;i++){const tg=this.mask[i]?.6:0;this.w[i]+=(tg-this.w[i])*Math.min(1,dt*2.2);if(Math.abs(tg-this.w[i])<.002)this.w[i]=tg}
+  const cyc=cycle(this.mask),lanes=this.lanes();
+  if(this.guided){if(!this.items.length&&this.t>=this.next[0]){const m=this.rng.int(6);
+    this.items.push({x:-.45,y:0,lane:0,ly:0,m,r:MATS[m].sig.map(v=>Math.min(1,Math.max(0,v+this.rng.n()*.05))),box:undefined,st:"ride",rot:this.rng.u()*6.28,stops:new Set()});this.stopAt=null;this.phase="sense"}}
+  else lanes.forEach((ly,li)=>{while(this.t>=this.next[li]){const m=this.rng.int(6);
+   this.items.push({x:-.45,y:ly,lane:li,ly,m,r:MATS[m].sig.map(v=>Math.min(1,Math.max(0,v+this.rng.n()*.05))),box:undefined,st:"ride",rot:this.rng.u()*6.28});this.next[li]+=cyc}});
+  const z=this.zone(),L=this.len();
+  for(const it of this.items){
+   if(it.st==="ride"){const nx=it.x+SPEED*dt;
+    if(this.guided){const sp=this.spans();let stopped=false;for(let i=0;i<10;i++){const c=(sp[i][0]+sp[i][1])/2;if(this.mask[i]&&!it.stops.has(i)&&it.x<c&&nx>=c){it.x=c;it.stops.add(i);this.stopAt=i;this.hold=this.dwell;stopped=true;break}}
+     if(stopped)continue;this.stopAt=null}
+    it.x=nx;
+    if(it.box===undefined&&it.x>=z){if(this.gi==null)it.box=-1;else{const gi=this.gi;it.box=assignOne(gi,it.r);it.ok=mapOf(gi)[it.box]===it.m;it.gi=gi;this.last=it;if(this.guided){it.x=z;this.phase="decide";this.hold=this.decide}}}
+    if(it.box>=0){const b=this.bin(it.box);if(it.x>=b.x){it.st="push";it.p=0;it.fy=it.y;it.ty=b.y;it.x=b.x;this.arms[it.box+":"+it.lane]=0}}
+    else if(it.box===-1&&it.x>L+.15){it.st="gone";this.mixed++}}
+   else if(it.st==="push"){it.p+=dt/.38;const e=1-Math.pow(1-Math.min(1,it.p),3);it.y=it.fy+(it.ty-it.fy)*e;it.x=this.bin(it.box).x;
+    if(it.p>=1){it.st="gone";const pl=this.piles[it.box];pl.push({m:it.m,ok:it.ok,a:this.rng.u(),b:this.rng.u(),rot:it.rot});if(pl.length>5)pl.shift();this.counts[it.box]++;this.sorted++;if(!it.ok)this.wrong++;if(this.guided){this.next[0]=this.t+.4;this.phase="binned";this.hold=this.binHold||0}}}}
+  this.items=this.items.filter(i=>i.st!=="gone");
+  for(const k in this.arms){this.arms[k]+=dt;if(this.arms[k]>.7)delete this.arms[k]}}
+ // which station is each item under / which sensors has it passed
+ spans(){let x=0;return this.w.map(w=>{const s=[x,x+w];x+=w;return s})}
+ feature(){const z=this.zone();let f=null;for(const it of this.items)if(it.st==="ride"&&it.x>.05&&it.x<z&&(!f||it.x>f.x))f=it;return f}
+ draw(g,ox,oy,s,opt={}){
+  const X=x=>ox+x*s,Y=y=>oy+y*s,L=this.len(),z=this.zone(),lanes=this.lanes(),sp=this.spans();
+  // footprint: the floor this layout takes (dashed), with its size
+  if(opt.foot!==false){const [ya,yb]=this.yr();g.save();g.setLineDash([6,6]);g.strokeStyle=C.mut;g.lineWidth=1.5;g.strokeRect(X(0),Y(ya),L*s,(yb-ya)*s);g.restore();
+   if(this.labels&&!this.title){g.fillStyle=C.mut;g.font=`500 ${Math.round(Math.min(16,s*.12))}px "JetBrains Mono"`;g.textAlign="center";g.fillText(`floor ${L.toFixed(1)} m × ${(yb-ya).toFixed(1)} m`,X(L/2)-s*1.2,Y(yb)+s*.2+8)}}
+  // belts
+  for(const ly of lanes){g.fillStyle=C.belt;g.beginPath();g.roundRect(X(-.55),Y(ly-.2),(L+.75)*s,.4*s,6);g.fill();
+   g.save();g.beginPath();g.rect(X(-.55),Y(ly-.2),(L+.75)*s,.4*s);g.clip();g.strokeStyle=C.slat;g.lineWidth=2;
+   const off=(this.t*SPEED)%.15;for(let x=-.55+off;x<L+.2;x+=.15){g.beginPath();g.moveTo(X(x),Y(ly-.2));g.lineTo(X(x),Y(ly+.2));g.stroke()}g.restore()}
+  // sensor bridge: one station per active sensor
+  const y0=Math.min(...lanes)-.27,y1=Math.max(...lanes)+.27;
+  sp.forEach(([a,b],i)=>{const w=b-a;if(w<.01)return;const al=Math.min(1,w/.6);g.globalAlpha=al;
+   const lit=this.items.some(it=>it.st==="ride"&&it.x>=a&&it.x<b);
+   g.fillStyle=C.panel;g.strokeStyle=C.ink;g.lineWidth=1.5;
+   // gantry seen from above: two posts and a beam across the belt(s)
+   g.globalAlpha=al*.55;g.strokeStyle=C.bg;g.lineWidth=Math.max(2,s*.022);g.beginPath();g.moveTo(X((a+b)/2),Y(y0+.08));g.lineTo(X((a+b)/2),Y(y1-.08));g.stroke();g.globalAlpha=al;
+   g.strokeStyle=C.ink;g.lineWidth=1.5;g.beginPath();g.roundRect(X(a+.05),Y(y0),(w-.1)*s,.1*s,4);g.fill();g.stroke();g.beginPath();g.roundRect(X(a+.05),Y(y1-.1),(w-.1)*s,.1*s,4);g.fill();g.stroke()
+   g.fillStyle=lit?C.or:C.line;g.beginPath();g.arc(X((a+b)/2),Y(y0+.05),Math.max(3,s*.028),0,7);g.fill();
+   if(opt.hot&&opt.hot.includes(i)){g.strokeStyle=C.or;g.lineWidth=3;g.beginPath();g.roundRect(X(a+.02),Y(y0-.02),(w-.04)*s,(y1-y0+.04)*s,6);g.stroke()}
+   if(this.labels&&w>.45){g.fillStyle=C.ink;g.font=`500 ${Math.round(Math.min(15,s*.105))}px "JetBrains Mono"`;g.textAlign="center";g.fillText(SENSORS[i],X((a+b)/2),Y(y0)-10)}
+   g.globalAlpha=1});
+  // bins
+  for(let b=0;b<6;b++){const p=this.bin(b),h=.18;g.fillStyle=C.panel;g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.roundRect(X(p.x-h),Y(p.y-h),2*h*s,2*h*s,6);g.fill();g.stroke();
+   g.fillStyle=C.ink;g.font=`800 ${Math.round(s*.11)}px Unbounded`;g.textAlign="left";g.fillText(LETTERS[b],X(p.x-h)+5,Y(p.y-h)+s*.12);
+   if(this.labels&&this.mode==="line"){g.fillStyle=C.mut;g.font=`600 ${Math.round(s*.1)}px "JetBrains Mono"`;g.textAlign="center";g.fillText(this.counts[b]+" in",X(p.x),Y(p.y+h)+s*.14)}
+   this.piles[b].forEach(q=>icon(g,q.m,X(p.x-.06+q.a*.14),Y(p.y-.04+q.b*.12),s*.15,{rot:q.rot,ring:q.ok===false?C.or:null}))}
+  if(this.gi==null){g.fillStyle=C.mut;g.font=`500 ${Math.round(s*.11)}px "JetBrains Mono"`;g.textAlign="left";g.fillText("unsorted",X(L+.25),Y(lanes[0])+5)}
+  // arms: brand mark, pivot on the far belt edge, sweeps the item into its bin
+  for(let b=0;b<6;b++)lanes.forEach((ly,li)=>{const p=this.bin(b);if(this.mode==="twin"||this.mode==="folded"||li===0){
+   const dir=Math.sign(p.y-ly)||1,px=X(p.x-.24),py=Y(ly-dir*.25),k=this.arms[b+":"+li],ph=k==null?0:Math.sin(Math.min(1,k/.7)*Math.PI),ang=-dir*.6+dir*ph*1.55;
+   const len=.3*s,ex=px+Math.cos(ang)*len,ey=py+Math.sin(ang)*len;
+   g.lineCap="round";g.strokeStyle=C.bg;g.lineWidth=s*.075;g.beginPath();g.moveTo(px,py);g.lineTo(ex,ey);g.stroke();
+   g.strokeStyle=C.ink;g.lineWidth=s*.045;g.beginPath();g.moveTo(px,py);g.lineTo(ex,ey);g.stroke();
+   g.fillStyle=C.ink;g.beginPath();g.arc(px,py,s*.045,0,7);g.fill();g.fillStyle=C.bg;g.beginPath();g.arc(px,py,s*.018,0,7);g.fill();
+   g.fillStyle=C.or;g.beginPath();g.arc(ex,ey,s*.04,0,7);g.fill()}});
+  // items
+  const f=opt.feature;for(const it of this.items)icon(g,it.m,X(it.x),Y(it.y),s*.21,{rot:it.rot*.3,ring:it===f?C.or:null,onBelt:1});
+  // titles / notes
+  if(this.title){g.fillStyle=C.ink;g.textAlign="left";g.font=`600 ${opt.tsize||22}px Unbounded`;g.fillText(this.title,X(-.55),Y(this.yr()[0])-(this.labels?38:14))}
+  if(this.note){g.fillStyle=C.mut;g.textAlign="right";g.font=`500 ${opt.nsize||19}px "JetBrains Mono"`;g.fillText(this.note,X(L+.2),Y(this.yr()[0])-(this.labels?38:14))}
+  if(this.guided&&this.items.length){const it=this.items[0];let txt=null;
+   if(this.stopAt!=null&&this.hold>0)txt=`${SENSORS[this.stopAt]}: ${it.r[this.stopAt].toFixed(2)}`;
+   else if(this.phase==="decide"&&this.hold>0&&it.box>=0)txt=`closest match: Box ${LETTERS[it.box]}`;
+   if(txt){g.font=`600 20px "JetBrains Mono"`;const tw=g.measureText(txt).width+28,bx=Math.min(X(it.x)-tw/2,X(L)-tw),by=Y(-.2)-s*.62;
+    g.fillStyle=C.or;g.beginPath();g.roundRect(bx,by,tw,38,19);g.fill();g.beginPath();g.moveTo(X(it.x)-8,by+38);g.lineTo(X(it.x)+8,by+38);g.lineTo(X(it.x),by+48);g.fill();
+    g.fillStyle="#0B0F19";g.textAlign="left";g.fillText(txt,bx+14,by+26)}}
+  if(opt.inspect&&this.items.includes(opt.inspect)){const it=opt.inspect;g.strokeStyle=C.or;g.lineWidth=4;g.beginPath();g.arc(X(it.x),Y(it.y),s*.2,0,7);g.stroke()}
+  if(opt.gap){// spacing bracket between two neighbouring riding items in lane 0
+   const r=this.items.filter(i=>i.st==="ride"&&i.lane===0&&i.x>.3&&i.x<z).sort((a,b)=>a.x-b.x);if(r.length>=2){const a=r[0],b=r[1],yy=Y(this.mode==="line"?.27:this.yr()[1]+.2);
+    g.strokeStyle=C.or;g.lineWidth=2.5;g.beginPath();g.moveTo(X(a.x),yy-8);g.lineTo(X(a.x),yy);g.lineTo(X(b.x),yy);g.lineTo(X(b.x),yy-8);g.stroke();
+    g.fillStyle=C.or;g.font=`600 18px "JetBrains Mono"`;g.textAlign="center";g.fillText((SPEED*cycle(this.mask)).toFixed(2)+" m apart",X((a.x+b.x)/2),yy+22)}}}
+}
+
+// ---------- canvas ----------
+const cv=document.getElementById("cv"),g=cv.getContext("2d");const CW=1196,CHH=800;let scaleK=1;
+function sizeCanvas(){const d=(window.devicePixelRatio||1)*scaleK;cv.width=CW*d;cv.height=CHH*d;g.setTransform(d,0,0,d,0,0)}
+// lay several lines out top to bottom, fixed scale for the scene
+let LAY=[];function layout(lines,area){area=area||(lines.length>1?{x:20,y:20,w:CW-40,h:570}:{x:20,y:130,w:CW-40,h:380});
+ const gaps=lines.map(l=>(l.labels?.45:.25)+(l.title?.3:0)),hs=lines.map((l,i)=>l.yr()[1]-l.yr()[0]+gaps[i]),maxL=Math.max(...lines.map(l=>l.len()+1.2));
+ const s=Math.min(area.w/maxL,area.h/(hs.reduce((a,b)=>a+b,0)+.1*(lines.length-1)),150);
+ const tot=hs.reduce((a,b)=>a+b,0)*s;let y=area.y+(area.h-tot)/2;
+ LAY=lines.map((l,i)=>{y+=gaps[i]*s;const o={l,ox:area.x+.6*s,oy:y-l.yr()[0]*s,s};y+=(hs[i]-gaps[i])*s+.1*s;return o})}
+
+// ---------- panel helpers ----------
+const P=document.getElementById("panel");
+const card=(k,h,body)=>`<div class="card">${k?`<p class="k">${k}</p>`:""}${h?`<p class="h">${h}</p>`:""}${body||""}</div>`;
+function matCards(){return `<div class="mats">${MATS.map((m,i)=>`<div class="mat"><canvas data-m="${i}" width="112" height="112"></canvas>${m.name}</div>`).join("")}</div>`}
+function paintMini(){P.querySelectorAll("canvas[data-m]").forEach(c=>{const x=c.getContext("2d");x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,56,56);const save=g;icon(x,+c.dataset.m,28,28,34,{})})}
+function readRows(mask,off=[]){return `<div class="rows">${SENSORS.map((n,i)=>`<div class="rd ${off.includes(i)?"off":""}" data-i="${i}"><span class="n">${n}<small>${HINT[i]}</small></span><span class="bar"><i style="width:0"></i></span><span class="v">–</span></div>`).join("")}</div>`}
+function chartSVG(){return `<svg class="chart" viewBox="0 0 500 300" width="100%" height="300" id="ch"></svg>`}
+function drawChart(upto,marks=true){const el=document.getElementById("ch");if(!el)return;const x0=46,x1=490,y0=44,y1=262,lo=.5,
+ X=i=>x0+(x1-x0)*i/LAST,Y=v=>y1-(y1-y0)*(Math.max(lo,v)-lo)/(1-lo);let s="";
+ for(const [v,t] of [[.5,"50%"],[.9,"90%"],[.99,"99%"]]){s+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.line}" stroke-width="1.5" ${v>.5?'stroke-dasharray="4 6"':""}/><text x="${x0-8}" y="${Y(v)+5}" text-anchor="end">${t}</text>`}
+ s+=`<text x="${x0}" y="292">round 1</text><text x="${x1}" y="292" text-anchor="end">round ${LAST+1}</text>`;
+ const pts=H.slice(0,upto+1).map((h,i)=>`${X(i).toFixed(1)},${Y(h.test).toFixed(1)}`).join(" ");
+ s+=`<polyline points="${pts}" fill="none" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/>`;
+ let nm=0;if(marks)H.slice(0,upto+1).forEach((h,i)=>{if(h.ev&&h.ev.drop!=null){const left=nm++%2===0;s+=`<circle cx="${X(i)}" cy="${Y(H[i-1].test)}" r="7" fill="${C.or}"/><text x="${X(i)+(left?-10:10)}" y="${y0-16}" text-anchor="${left?"end":"start"}" style="fill:${C.ink}">${SENSORS[h.ev.drop]} off</text><line x1="${X(i)}" x2="${X(i)}" y1="${y0-10}" y2="${Y(H[i-1].test)-8}" stroke="${C.or}" stroke-width="1.5"/>`}});
+ const h=H[upto];s+=`<circle cx="${X(upto)}" cy="${Y(h.test)}" r="8" fill="${C.ink}"/>`;el.innerHTML=s}
+function setReadings(it,lineObj,hotRow){const rows=P.querySelectorAll(".rd");if(!rows.length)return;const sp=lineObj.spans();
+ rows.forEach(r=>{const i=+r.dataset.i,seen=it&&(it.stops?it.stops.has(i):it.x>=(sp[i][0]+sp[i][1])/2-.001);r.querySelector("i").style.width=seen?(it.r[i]*100)+"%":"0";r.querySelector(".v").textContent=seen?it.r[i].toFixed(2):"–";r.classList.toggle("hot",!!(it&&lineObj.stopAt===i))})}
+
+// ---------- scatter for "grade" ----------
+function scatterData(){const r=RNG(4242),X=[];for(let n=0;n<96;n++){const m=n%6;X.push({m,x:MATS[m].sig.map(v=>Math.min(1,Math.max(0,v+r.n()*.05)))})}
+ const mu=Array(10).fill(0);X.forEach(p=>p.x.forEach((v,i)=>mu[i]+=v/X.length));const Cc=Array.from({length:10},()=>Array(10).fill(0));
+ X.forEach(p=>{for(let i=0;i<10;i++)for(let j=0;j<10;j++)Cc[i][j]+=(p.x[i]-mu[i])*(p.x[j]-mu[j])});
+ const eig=(skip)=>{let v=Array.from({length:10},(_,i)=>Math.sin(i+1+(skip?3:0)));for(let it=0;it<200;it++){let w=Cc.map(row=>row.reduce((s,c,j)=>s+c*v[j],0));if(skip){const d=w.reduce((s,x,i)=>s+x*skip[i],0);w=w.map((x,i)=>x-d*skip[i])}const n=Math.hypot(...w);v=w.map(x=>x/n)}return v};
+ const e1=eig(),e2=eig(e1);return X.map(p=>({m:p.m,x:p.x,a:p.x.reduce((s,v,i)=>s+(v-mu[i])*e1[i],0),b:p.x.reduce((s,v,i)=>s+(v-mu[i])*e2[i],0)}))}
+const SC=scatterData();
+function scatterSVG(gi,label,score){const cen=MATS.map((_,m)=>{const q=SC.filter(p=>p.m===m);return{a:q.reduce((s,p)=>s+p.a,0)/q.length,b:q.reduce((s,p)=>s+p.b,0)/q.length,q}});
+ 
+ let s=`<svg viewBox="0 0 230 210" width="100%"><rect x="1" y="1" width="228" height="178" rx="12" fill="none" stroke="${C.line}"/>`;
+ cen.forEach(c=>{const m=cen.indexOf(c),cx=42+73*(m%3),cy=50+80*Math.floor(m/3),let_=c.q.map(p=>assignOne(gi,p.x)),cnt={};let_.forEach(b=>cnt[b]=(cnt[b]||0)+1);
+  const top=+Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0];
+  let_.forEach((b,i)=>{const x=cx+((i%4)-1.5)*11,y=cy+(Math.floor(i/4)-1.5)*12;s+=`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" style="font:700 12px JetBrains Mono;fill:${b===top?C.ink:C.or}">${LETTERS[b]}</text>`})});
+ s+=`<text x="4" y="204" style="font:500 16px Space Grotesk;fill:${C.mut}">${label}</text><text x="226" y="204" text-anchor="end" style="font:700 17px JetBrains Mono;fill:${C.ink}">score ${score}</text></svg>`;return s}
+
+// ---------- the story ----------
+const startAcc=pct(H[0].test),preAcc=pct(H[PRE].test),endAcc=pct(H[LAST].test);
+const drops=RUN.dropped.map(d=>({s:d.s,r2:d.r2,gen:d.gen,p:partner(d.s,ALL)}));
+const nEnd=FINAL.filter(Boolean).length,beltA=(.6*10+2.4),beltB=(.6*nEnd+2.4);
+const LAYOUTS=[{mode:"line",name:"One long line",sub:"bins on one side"},{mode:"folded",name:"Folded",sub:"bins on both sides"},{mode:"twin",name:"Twin lanes",sub:"shared bins in the middle"}]
+ .map(o=>{const l=new Line({mode:o.mode,mask:FINAL});const area=l.len()*l.floorW(),ipm=perMin(FINAL)*(o.mode==="twin"?2:1);return{...o,len:l.len(),wid:l.floorW(),area,ipm,dens:ipm/area}});
+const bestL=LAYOUTS.reduce((a,b)=>b.dens>a.dens?b:a);
+const baseDens=perMin(ALL)/(beltA*.8);
+let play=0; // scene clock helpers
+const SCENES=[
+ {chap:"Meet WALL-E",h:"A recycling line that teaches itself.",pt:"Meet WALL-E",pb:"Rubbish rides in. Sensors read each item. An arm pushes it into a bin. Nobody ever tells it what anything is.",
+  lines:()=>[new Line({gi:0,seed:11})],
+  panel:()=>card("","",`<div style="margin:6px 0 22px"><!--LOGO2--></div><ul class="why"><li>Learns to sort with no labels</li><li>Switches off sensors it doesn't need</li><li class="o">Shorter belt, more rubbish per minute</li></ul>`)+card("Built for","Recycling plants",`<p class="p">Bolts onto an existing line and tunes itself. Simulated end to end on Antioch.</p>`)},
+ {chap:"The problem",h:"Sorting is automated. Tuning it isn't.",pt:"The hard part",pb:"Engineers tune every line by hand, then again whenever the rubbish changes. A new bottle means a new setup.",
+  lines:()=>[new Line({gi:null,seed:12})],
+  panel:()=>card("What comes down the belt","Six kinds of rubbish",matCards())+card("","",`<p class="p">Right now this line has no idea which is which. Everything ends up <b>unsorted</b>.</p>`),after:paintMini},
+ {chap:"Sense",h:"Ten sensors read every item.",pt:"One item, one row of numbers",pb:"Each sensor scores the item from 0 to 1. Together the scores make its fingerprint. WALL-E only ever sees these numbers.",
+  lines:()=>[new Line({gi:0,seed:13,guided:true,dwell:1.4,decide:1.2})],
+  panel:()=>card("The item in orange","Its fingerprint",readRows())+card("","",`<p class="p">It stops under each sensor. <b>Click any item</b> to pause and look closer.</p>`),
+  tick(){const l=LAY[0].l;this.f=l.items[0]||this.f;setReadings(this.f,l)},drawOpt(){return{feature:this.f}}},
+ {chap:"Sort",h:"Six boxes. The closest match wins.",pt:"No names, just boxes",pb:"WALL-E never learns 'metal' or 'plastic'. Each box keeps a typical fingerprint. The item goes to the box it differs from least.",
+  lines:()=>[new Line({gi:0,seed:14,guided:true,dwell:.35,decide:5,binHold:1.2})],
+  panel:()=>card("The item in orange","How different it is from each box",`<div class="rows" id="dd">${LETTERS.split("").map(b=>`<div class="rd"><span class="n">Box ${b}</span><span class="bar"><i style="width:0"></i></span><span class="v">–</span></div>`).join("")}</div><p class="p" style="margin-top:14px">Smaller = more alike. For each sensor, take the gap between the item's number and the box's typical number, square it, add them all up.</p>`)+card("","",`<p class="p" id="vd">Reading sensors…</p>`),
+  tick(){const l=LAY[0].l,it=l.items[0];const key=it?(it.box===undefined?"s":"d")+it.x.toFixed(1):"none";if(!it){return}
+   if(it.box===undefined){if(this.seen!==it){this.seen=it;document.querySelectorAll("#dd .rd").forEach(r=>{r.classList.remove("hot");r.querySelector("i").style.width="0";r.querySelector(".v").textContent="–"});document.getElementById("vd").innerHTML="Reading sensors…"}return}
+   if(this.done===it)return;this.done=it;const d=dists(it.gi,it.r),mx=Math.max(...d),mn=Math.min(...d),b=d.indexOf(mn),truth=mapOf(it.gi)[b];
+   document.querySelectorAll("#dd .rd").forEach((r,i)=>{r.classList.toggle("hot",i===b);r.querySelector("i").style.width=(6+94*d[i]/mx)+"%";r.querySelector(".v").textContent=d[i].toFixed(0)});
+   document.getElementById("vd").innerHTML=`<b>Box ${LETTERS[b]}</b> has the smallest distance, so the arm pushes it into ${LETTERS[b]}. <br><span style="font-size:20px">Judges only: it's a ${MATS[it.m].name.toLowerCase()}, and box ${LETTERS[b]} mostly holds ${MATS[truth].name.toLowerCase()}s, so that's <b>${it.ok?"right":"wrong"}</b>.</span>`},
+  drawOpt(){return{feature:LAY[0].l.items[0]}}},
+ {chap:"Grade",h:"It grades itself. No answer key.",pt:"Tight boxes, far apart",pb:"Score = spread between boxes ÷ spread inside boxes. Higher is better. It never needs to know the right answer.",
+  lines:()=>[new Line({gi:0,seed:15})],
+  panel:()=>card("Same 96 items, sorted by two brains","Letter = the box it went to",`<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">${scatterSVG(0,"untrained",H[0].fit.toFixed(1))}${scatterSVG(LAST,"trained",H[LAST].fit.toFixed(0))}</div><p class="p" style="margin-top:14px">Each clump is one kind of rubbish. Untrained, different kinds share a box and a few strays land wrong (orange). Trained, every clump gets <b>its own letter</b>, and the score is ten times higher.</p>`)},
+ {chap:"Evolve",h:"Keep the best half. Copy it. Repeat.",pt:"Cut in half, then again",pb:"16 brains sort the same log. The worst 8 are deleted. Each of the best 8 makes a copy with a small random nudge. Then it goes again.",
+  lines:()=>[new Line({gi:0,seed:16})],
+  panel:()=>card("16 brains, scored","Each round",`<div class="grid16" id="g16"></div><div class="round"><span id="rnd"></span><span id="rbest"></span></div>`)+card("","",`<p class="p">If lots of copies beat their parent, it takes <b>bigger steps</b>. If few do, smaller ones. No backprop: only the best brain drives the belt.</p>`),
+  tick(){const per=3.4,r=Math.min(5,Math.floor(sceneT/per)),ph=(sceneT-r*per)/per,h=H[r];LAY[0].l.gi=r;
+   const el=document.getElementById("g16");if(!el)return;const stage=ph<.33?0:ph<.6?1:2;const key=r+":"+stage;if(key===this.k)return;this.k=key;
+   const vals=stage<2?h.before:h.after.slice(0,8).concat(h.after.slice(8));
+   el.innerHTML=vals.map((v,i)=>`<div class="tile ${i===0?"best":""} ${stage===1&&i>=8?"cut":""} ${stage===2&&i>=8?"kid":""}">${v.toFixed(2)}<small>${stage===2&&i>=8?"copy + nudge":i<8&&stage>0?"kept":"score"}</small></div>`).join("");
+   document.getElementById("rnd").textContent=["Scoring all 16","Deleting the worst 8","Best 8 make copies"][stage];document.getElementById("rbest").textContent="best "+Math.max(...h.after).toFixed(2)}},
+ {chap:"Learn",h:"Round by round, it sorts better.",pt:"Climbing the nines",pb:`The best brain drives the belt. Accuracy climbs from ${startAcc} to ${preAcc}. 90% is one nine, 99% is two.`,
+  lines:()=>[new Line({gi:0,seed:17})],
+  panel:()=>card("Accuracy","",`<div class="big mono" id="acc">${startAcc}</div>${chartSVG()}`)+card("How we count it","",`<p class="p">For each box, its most common item counts as right. <b>Right ÷ all items</b> = accuracy. Only the judges see this number. WALL-E never does.</p>`),
+  tick(){const r=Math.min(PRE,Math.floor(sceneT/.42));if(r===this.r)return;this.r=r;LAY[0].l.gi=r;drawChart(r);document.getElementById("acc").textContent=pct(H[r].test)}},
+ {chap:"Prune",h:"Some sensors just repeat others.",pt:"Spare sensors",pb:"If the other sensors already predict a sensor's reading, it adds nothing. WALL-E switches it off, then checks it still sorts well.",
+  lines:()=>[new Line({gi:PRE,seed:18})],
+  panel:()=>card("Accuracy","",chartSVG())+card("Sensors","",`<div id="sl" class="rows"></div>`),
+  enter(){drawChart(PRE)},
+  tick(){const r=Math.min(LAST,PRE+Math.floor(sceneT/.45));if(r===this.r)return;this.r=r;const l=LAY[0].l;l.gi=r;l.setMask(H[r].mask);drawChart(r);
+   document.getElementById("sl").innerHTML=drops.map(d=>{const off=!H[r].mask[d.s];return `<div class="rd ${off?"hot":""}" style="grid-template-columns:118px 1fr"><span class="n">${SENSORS[d.s]}</span><span style="font-size:20px">${off?`<b>switched off</b>. ${Math.round(d.r2*100)}% predictable from the others (mostly <b>${SENSORS[d.p]}</b>)`:`<span style="color:${C.mut}">being checked…</span>`}</span></div>`}).join("")
+    +`<p class="p" style="margin-top:8px">${H[r].mask.filter(Boolean).length} of 10 sensors on · accuracy ${pct(H[r].test)}</p>`}},
+ {chap:"Speed",h:"The slowest sensor sets the pace.",pt:"Why switch them off",pb:`Every item waits for its slowest reading. Thermal took 1.5 s. Without the spares, items ride closer together, so more fit on the belt.`,
+  lines:()=>[new Line({gi:PRE,seed:19,title:"Before: 10 sensors",note:`${perMin(ALL)} items/min`}),new Line({gi:LAST,mask:FINAL,seed:20,title:`After: ${nEnd} sensors`,note:`${perMin(FINAL)} items/min`})],
+  drawOpt(){return{gap:1}},
+  panel:()=>card("The maths","",`<div class="calc"><p class="eq">time per item = slowest sensor + 0.25 s</p>
+   <div class="row"><span>Before</span><b>${READ[3]} + 0.25 = ${cycle(ALL).toFixed(2)} s</b></div><div class="row"><span>After</span><b>${Math.max(...READ.filter((_,i)=>FINAL[i]))} + 0.25 = ${cycle(FINAL).toFixed(2)} s</b></div>
+   <p class="eq" style="margin-top:18px">items/min = 60 ÷ time per item</p><div class="row"><span>Before</span><b>${perMin(ALL)}</b></div><div class="row"><span>After</span><b>${perMin(FINAL)}</b></div>
+   <p class="eq" style="margin-top:18px">belt = 0.6 m per sensor + 2.4 m of bins</p><div class="row"><span>Before</span><b>${beltA.toFixed(1)} m</b></div><div class="row"><span>After</span><b>${beltB.toFixed(1)} m</b></div></div>`)
+   +card("","",`<p class="p">Time per item drops by <b>more than half</b>. Same belt speed, ${(perMin(FINAL)/perMin(ALL)).toFixed(1)}× the items.</p>`)},
+ {chap:"Layout",h:"Three ways to lay out the floor.",pt:"Same parts, different floor",pb:"Same sensors, same arms. We compare the floor each layout takes against how many items it sorts per minute.",
+  lines:()=>LAYOUTS.map((o,i)=>new Line({mode:o.mode,gi:LAST,mask:FINAL,seed:30+i,labels:false,title:o.name,note:`${o.len.toFixed(1)} × ${o.wid.toFixed(1)} m · ${o.ipm}/min`})),
+  drawOpt(){return{tsize:20,nsize:17}},
+  panel:()=>card("Items per minute, per m² of floor","Higher = better use of space",`<div class="cmp">${LAYOUTS.map(o=>`<div class="it ${o===bestL?"win":""}"><div class="top"><b>${o.name}</b><span>${o.sub}</span></div><div class="bar"><i style="width:${(100*o.dens/bestL.dens).toFixed(0)}%"></i></div><div class="top"><span>${o.area.toFixed(1)} m² · ${o.ipm} items/min</span><span class="val" style="color:var(--ink)">${o.dens.toFixed(0)}</span></div></div>`).join("")}</div>`)
+   +card("How we measure","",`<p class="p">Floor = belt length × width. Each bin and each belt is 0.4 m wide. Folding the bins shortens the belt, but widens it more than it saves.</p>`)},
+ {chap:"Best layout",h:"Two lanes, one row of bins.",pt:"Why this one wins",pb:`Both belts share the sensor bridge and the bins in the middle. Twice the items for 1.5× the floor.`,
+  lines:()=>[new Line({mode:"twin",gi:LAST,mask:FINAL,seed:40,title:"Twin lanes, shared bins",note:`${bestL.ipm} items/min`})],
+  panel:()=>card("Why twin lanes","",`<ul class="why"><li>One sensor bridge spans both belts</li><li>One row of bins is fed from both sides</li><li>Each arm only reaches across one belt</li><li class="o">Items ride ${(SPEED*cycle(FINAL)).toFixed(2)} m apart instead of ${(SPEED*cycle(ALL)).toFixed(2)} m</li></ul>`)
+   +card("Use of floor","",`<div class="big mono">${bestL.dens.toFixed(0)}<small> /min per m²</small></div><p class="p">vs <b>${baseDens.toFixed(0)}</b> for the line we started with. That's ${(bestL.dens/baseDens).toFixed(0)}× more rubbish through the same floor.</p>`)},
+ {chap:"Again",h:"Then it does it all again.",pt:"No engineer needed",pb:"New packaging shows up, readings shift and the score drops. WALL-E retunes itself from its own runs. No labels.",
+  lines:()=>[new Line({mode:"twin",gi:LAST,mask:FINAL,seed:41})],
+  panel:()=>card("Where we started → where it got to","",`<div class="stat"><span class="l">Sorted right</span><span class="r"><s>${startAcc} →</s> ${endAcc}</span></div><div class="stat"><span class="l">Sensors on</span><span class="r"><s>10 →</s> ${nEnd}</span></div><div class="stat"><span class="l">Items per minute</span><span class="r"><s>${perMin(ALL)} →</s> ${bestL.ipm}</span></div><div class="stat"><span class="l">Belt length</span><span class="r"><s>${beltA.toFixed(1)} →</s> ${beltB.toFixed(1)} m</span></div>`)
+   +card("Three loops","",`<ul class="why"><li>Learns the sort by tweaking its box fingerprints</li><li>Learns how to learn: step size and spare sensors</li><li class="o">GPT reads the run log and rewrites its rules</li></ul>`)},
+ {chap:"Proof",noKpi:true,h:"We ran it in Isaac Sim on Antioch.",pt:"Real runs, not this animation",pb:"Three runs in Isaac Sim on Antioch, real physics, all 3 checks passed in each. Before → after training, no labels.",
+  lines:()=>[new Line({mode:"twin",gi:LAST,mask:FINAL,seed:42})],
+  panel:()=>card("Antioch results, 5 Dec","",`<div class="stat"><span class="l">Sorted right (training)</span><span class="r"><s>52.5% →</s> 99.4%</span></div><div class="stat"><span class="l">New seed</span><span class="r"><s>55.6% →</s> 100%</span></div><div class="stat"><span class="l">New packaging</span><span class="r"><s>71.9% →</s> 100%</span></div><div class="stat"><span class="l">Sensors on</span><span class="r"><s>10 →</s> 6</span></div><div class="stat"><span class="l">Belt length</span><span class="r"><s>8.4 m →</s> 6.0 m</span></div><div class="stat"><span class="l">Landed in the right bin</span><span class="r">99.4%</span></div>`)+card("Switched off","",`<ul class="why"><li>Thermal, Bounce, Density, Sound (training)</li><li>Thermal, Bounce, Weight, Density (new packaging)</li></ul>`)}
+];
+
+// ---------- runner ----------
+let cur=0,sceneT=0,lines=[];const segs=document.getElementById("segs");
+segs.innerHTML=SCENES.map((s,i)=>`<button class="seg" role="tab" aria-label="${s.chap}" title="${s.chap}" data-i="${i}"></button>`).join("");
+segs.onclick=e=>{if(e.target.dataset.i)go(+e.target.dataset.i)};
+const pop=document.getElementById("pop");let popTimer;
+function go(i){closeInspect();cur=Math.max(0,Math.min(SCENES.length-1,i));const S=SCENES[cur];sceneT=0;S.k=S.r=S.f=S.seen=undefined;
+ document.getElementById("h").textContent=S.h;document.getElementById("chap").textContent=S.chap;
+ segs.querySelectorAll(".seg").forEach((b,j)=>{b.className="seg"+(j<cur?" done":j===cur?" on":"");b.setAttribute("aria-selected",j===cur)});
+ document.getElementById("back").disabled=cur===0;document.getElementById("next").textContent=cur===SCENES.length-1?"Restart":"Next";
+ lines=S.lines();layout(lines);P.innerHTML=S.panel().replace("<!--LOGO2-->",LOGO.replace('class="logo"','class="logo" style="width:100%"'));S.enter&&S.enter();S.after&&S.after();
+ pop.classList.remove("show");clearTimeout(popTimer);popTimer=setTimeout(()=>{document.getElementById("popt").textContent=S.pt;document.getElementById("popb").textContent=S.pb;pop.classList.add("show")},420);
+ history.replaceState(null,"","#"+cur)}
+const LOGO=document.querySelector("header .logo").outerHTML;
+document.getElementById("next").onclick=()=>go(cur===SCENES.length-1?0:cur+1);
+document.getElementById("back").onclick=()=>go(cur-1);
+addEventListener("keydown",e=>{if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();go(cur===SCENES.length-1?0:cur+1)}
+ else if(e.key==="Escape"){closeInspect()}else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==="r"||e.key==="R")go(cur);
+ else if(e.key==="t"||e.key==="T"){const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";readColours();go(cur)}});
+function fit(){const st=document.getElementById("stage");scaleK=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`translate(-50%,-50%) scale(${scaleK})`;st.style.transformOrigin="50% 50%";sizeCanvas()}
+addEventListener("resize",fit);
+// ---------- click any item: pause and inspect ----------
+let paused=false,inspect=null;const insp=document.getElementById("insp");
+function closeInspect(){paused=false;inspect=null;insp.hidden=true}
+function openInspect(l,it){paused=true;inspect=it;const gi=it.gi!=null?it.gi:l.gi,mask=gi!=null?H[gi].mask:l.mask;
+ const rows=SENSORS.map((n,i)=>{const seen=it.stops?it.stops.has(i)||it.box!==undefined:it.x>=(l.spans()[i][0]+l.spans()[i][1])/2||it.box!==undefined;
+  return `<div class="ird ${mask[i]?"":"off"}"><span>${n}</span><span class="bar"><i style="width:${seen&&mask[i]?it.r[i]*100:0}%"></i></span><span class="mono" style="text-align:right">${!mask[i]?"off":seen?it.r[i].toFixed(2):"–"}</span></div>`}).join("");
+ let dec="";if(gi==null)dec=`<p class="p">No brain on this line yet, so it just rides to the end <b>unsorted</b>.</p>`;
+ else{const d=dists(gi,it.r),mx=Math.max(...d),mn=Math.min(...d),b=d.indexOf(mn),truth=mapOf(gi)[b];
+  dec=`<p class="sub">How different from each box</p>`+d.map((v,i)=>`<div class="ird ${i===b?"hot":""}"><span>Box ${LETTERS[i]}</span><span class="bar"><i style="width:${6+94*v/mx}%"></i></span><span class="mono" style="text-align:right">${v.toFixed(0)}</span></div>`).join("")
+   +`<p class="p" style="margin-top:10px">Smallest difference is <b>Box ${LETTERS[b]}</b>, so ${it.box===undefined?"once the last sensor has read it, ":""}the arm pushes it into ${LETTERS[b]}.</p><p class="p" style="font-size:19px;margin-top:6px">Judges only: it's a ${MATS[it.m].name.toLowerCase()}; box ${LETTERS[b]} mostly holds ${MATS[truth].name.toLowerCase()}s, so it's <b>${truth===it.m?"right":"wrong"}</b>.</p>`}
+ insp.innerHTML=`<p class="k">Paused · the item you clicked</p><p class="h">Its fingerprint</p>${rows}${dec}<button id="resume">Resume</button>`;insp.hidden=false;
+ document.getElementById("resume").onclick=closeInspect}
+cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*CW/r.width,my=(e.clientY-r.top)*CHH/r.height;let best=null,bd=1e9;
+ for(const L of LAY)for(const it of L.l.items){const d=Math.hypot(L.ox+it.x*L.s-mx,L.oy+it.y*L.s-my);if(d<bd&&d<L.s*.3){bd=d;best={l:L.l,it}}}
+ if(best)openInspect(best.l,best.it);else if(paused)closeInspect()});
+let last=performance.now();
+const KP={};function kpi(){const el=document.getElementById("kpi");if(lines.length!==1||SCENES[cur].noKpi){el.classList.add("hide");return}el.classList.remove("hide");const l=lines[0];
+ const v=[l.gi==null?"–":pct(H[l.gi].test),String(l.mask.filter(Boolean).length),String(perMin(l.mask)*(l.mode==="twin"?2:1))];
+ ["k1","k2","k3"].forEach((k,i)=>{if(KP[k]!==v[i]){const b=document.getElementById(k);if(KP[k]!==undefined&&KP.scene===cur){b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),700)}b.textContent=v[i];KP[k]=v[i]}});KP.scene=cur}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused)sceneT+=dt;const S=SCENES[cur];
+ if(!paused){lines.forEach(l=>l.update(dt));}kpi();if(!paused)S.tick&&S.tick.call(S,dt);
+ g.clearRect(0,0,CW,CHH);const o=Object.assign(S.drawOpt?S.drawOpt.call(S):{},{inspect});LAY.forEach(L=>L.l.draw(g,L.ox,L.oy,L.s,o));requestAnimationFrame(frame)}
+readColours();fit();
+const start=parseInt(location.hash.slice(1))||0;
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{go(start);requestAnimationFrame(frame)});
+</script>
 </body>
 </html>
