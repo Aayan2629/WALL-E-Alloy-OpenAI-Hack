@@ -121,6 +121,84 @@ svg.chart text{font:16px "JetBrains Mono",monospace;fill:var(--mut)}
 #insp button{font:600 18px Unbounded,sans-serif;height:52px;padding:0 24px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:14px}
 #insp .sub{font:600 20px Unbounded,sans-serif;margin:16px 0 8px}
 #cv{cursor:pointer}
+#ex{position:absolute;left:64px;top:250px;width:1196px;height:560px;display:grid;grid-template-columns:300px 1fr 1fr;gap:20px;align-items:start}
+#ex[hidden]{display:none}
+#ex .col{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:22px 24px;transition:border-color .4s,box-shadow .4s,opacity .4s}
+#ex .col.win{border-color:var(--or);box-shadow:0 0 0 3px var(--or)}
+#ex .col.lose{opacity:.55}
+#ex .ct{font:600 26px/1.1 Unbounded,sans-serif;letter-spacing:-.02em;margin:0 0 4px}
+#ex .cs{font:16px "JetBrains Mono",monospace;color:var(--mut);margin:0 0 16px}
+#ex .xr{display:grid;grid-template-columns:96px 1fr;gap:4px 12px;align-items:center;margin:0 0 16px;transition:opacity .4s}
+#ex .col.box .xr{grid-template-columns:96px 1fr 74px 82px}
+#ex .xr .nm{font-weight:600;font-size:21px}
+#ex .track{position:relative;height:20px;border-radius:10px;background:var(--soft)}
+#ex .track .f{position:absolute;inset:0 auto 0 0;border-radius:10px;background:var(--ink)}
+#ex .track .it{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;border-radius:2px;background:var(--or);opacity:0;transition:opacity .4s}
+#ex .track .gp{position:absolute;top:6px;height:8px;background:repeating-linear-gradient(90deg,var(--or) 0 4px,transparent 4px 8px);opacity:0;transition:opacity .4s}
+#ex .num{font:500 20px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+#ex .dim{color:var(--mut)}
+#ex .rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+#ex.s1 .s1,#ex.s2 .s2,#ex.s3 .s3,#ex.s4 .s4,#ex.s5 .s5{opacity:1;transform:none}
+#ex.s1 .track .it,#ex.s1 .track .gp{opacity:1}
+#ex .hd{display:grid;grid-template-columns:96px 1fr 74px 82px;gap:12px;font:14px "JetBrains Mono",monospace;color:var(--mut);margin-bottom:8px}
+#ex .hd span:nth-child(n+3){text-align:right}
+#ex .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid var(--line);padding-top:14px;margin-top:4px}
+#ex .tot span{font-size:20px}
+#ex .tot b{font:800 44px/1 Unbounded,sans-serif;letter-spacing:-.03em}
+#ex .col.win .tot b{color:var(--or)}
+#ex .xr.off{opacity:.3}
+#ex .xr.off .nm{text-decoration:line-through}
+#ex .goes{font:600 24px/1.2 Unbounded,sans-serif;margin-top:18px}
+.dots{display:flex;gap:8px;margin-top:16px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.mx{padding:20px 24px}
+.mx .h{font-size:24px;margin-bottom:10px}
+.mt{font:500 17px/1 "JetBrains Mono",monospace}
+.mr{display:grid;grid-template-columns:1.25fr .8fr .8fr .85fr .8fr;gap:8px;align-items:center;height:29px;border-top:1px solid var(--line)}
+.mr span:not(:first-child),.mr b{text-align:right}
+.mr span:first-child{font:500 18px "Space Grotesk",sans-serif}
+.mh{border-top:0;color:var(--mut);font-size:14px;height:24px}
+.mh span:first-child{font:14px "JetBrains Mono",monospace}
+.mr .c1{color:var(--mut)}
+.mr.seen .c1{color:var(--ink)}
+.mr .c2,.mr .c3,.mr .c4{opacity:0;transition:opacity .35s}
+.mr.rv2 .c2,.mr.rv2 .c3,.mr.rv2 .c4{opacity:1}
+.mr .c4{font-weight:700}
+.mr.off{opacity:.35}
+.mr.off span:first-child{text-decoration:line-through}
+.mtot{border-top:2px solid var(--ink);height:40px;opacity:0;transition:opacity .4s}
+.mtot.rv2{opacity:1}
+.mtot b{font:800 26px Unbounded,sans-serif;color:var(--or)}
+.fn{margin:10px 0 0;font-size:17px;line-height:1.35;color:var(--mut)}
+.fn b{color:var(--ink)}
+.fn .j{font-size:15px}
+.mb{display:grid;grid-template-columns:70px 1fr 58px;gap:12px;align-items:center;width:100%;height:30px;border:0;background:none;padding:0 6px;border-radius:8px;font:500 18px "Space Grotesk",sans-serif;text-align:left}
+.mb b{font:600 17px "JetBrains Mono",monospace;text-align:right}
+.mb .bar{height:12px}
+.mb.win .bar i{background:var(--or)}
+.mb.win b{color:var(--or)}
+.mb.sel{background:var(--soft)}
+#calc{position:absolute;left:64px;top:700px;width:1196px;height:350px;background:var(--panel);border:1.5px solid var(--ink);border-radius:22px;padding:20px 28px;box-shadow:0 18px 40px -18px rgba(11,15,25,.35);
+ opacity:0;transform:translateY(18px) scale(.98);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:4}
+#calc.show{opacity:1;transform:none}
+#calc .ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+#calc .ct2{font:600 26px/1 Unbounded,sans-serif;letter-spacing:-.02em}
+#calc .leg{font:15px "JetBrains Mono",monospace;color:var(--mut)}
+#calc .cg{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:24px repeat(5,33px);column-gap:40px}
+#calc .cl{display:grid;grid-template-columns:88px 122px 74px 62px 52px 72px;gap:6px;align-items:center;font:500 17px "JetBrains Mono",monospace;border-top:1px solid var(--line);opacity:0;transform:translateX(-12px);transition:opacity .35s,transform .35s;white-space:nowrap}
+#calc .cl.in{opacity:1;transform:none}
+#calc .cn{font:600 18px "Space Grotesk",sans-serif}
+#calc .cl span:not(:first-child){text-align:right}
+#calc .hd2{border-top:0;font:13px "JetBrains Mono",monospace;color:var(--mut)}
+#calc b.o{color:var(--or)}
+#calc .cf{display:flex;align-items:baseline;gap:28px;border-top:2px solid var(--ink);margin-top:6px;padding-top:12px}
+#calc .tl,#calc .cmpx{opacity:0;transition:opacity .4s}
+#calc .tl.in,#calc .cmpx.in{opacity:1}
+#calc .tl{font:600 24px Unbounded,sans-serif;white-space:nowrap}
+#calc .tl b{color:var(--or);font-weight:800}
+#calc .cmpx{font-size:19px}
+#calc .cw{margin:8px 0 0;font-size:15px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){#pop{transition:none}}
 </style>
 </head>
@@ -140,8 +218,10 @@ svg.chart text{font:16px "JetBrains Mono",monospace;fill:var(--mut)}
  </header>
  <h1 id="h"></h1>
  <div id="kpi"><div><span>Sorted right</span><b id="k1">–</b></div><div><span>Sensors on</span><b id="k2">–</b></div><div><span>Items per minute</span><b id="k3">–</b></div></div>
+ <div id="ex" hidden></div>
  <canvas id="cv" aria-label="Simulated sorting line"></canvas>
  <div id="pop" role="status" aria-live="polite"><div class="t"><svg viewBox="0 0 1080 600" aria-hidden="true"><path d="M321.9,371.4 L880.0,180.0" stroke="currentColor" stroke-width="140" stroke-linecap="round"/><path d="M20,420 a160,160 0 1,0 320,0 a160,160 0 1,0 -320,0 Z M120,420 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z" fill="currentColor" fill-rule="evenodd"/><circle cx="900" cy="180" r="160" fill="#FF5A1F"/></svg><span id="popt"></span></div><div class="b" id="popb"></div></div>
+ <div id="calc"></div>
  <aside id="panel"></aside>
  <aside id="insp" hidden></aside>
  <div class="foot">click an item to pause · → next · ← back · R replay · T dark/light</div>
@@ -341,7 +421,7 @@ class Line{
 const cv=document.getElementById("cv"),g=cv.getContext("2d");const CW=1196,CHH=800;let scaleK=1;
 function sizeCanvas(){const d=(window.devicePixelRatio||1)*scaleK;cv.width=CW*d;cv.height=CHH*d;g.setTransform(d,0,0,d,0,0)}
 // lay several lines out top to bottom, fixed scale for the scene
-let LAY=[];function layout(lines,area){area=area||(lines.length>1?{x:20,y:20,w:CW-40,h:570}:{x:20,y:130,w:CW-40,h:380});
+let LAY=[];function layout(lines,area){if(!lines.length){LAY=[];return}area=area||(lines.length>1?{x:20,y:20,w:CW-40,h:570}:{x:20,y:130,w:CW-40,h:380});
  const gaps=lines.map(l=>(l.labels?.45:.25)+(l.title?.3:0)),hs=lines.map((l,i)=>l.yr()[1]-l.yr()[0]+gaps[i]),maxL=Math.max(...lines.map(l=>l.len()+1.2));
  const s=Math.min(area.w/maxL,area.h/(hs.reduce((a,b)=>a+b,0)+.1*(lines.length-1)),150);
  const tot=hs.reduce((a,b)=>a+b,0)*s;let y=area.y+(area.h-tot)/2;
@@ -401,14 +481,52 @@ const SCENES=[
   panel:()=>card("The item in orange","Its fingerprint",readRows())+card("","",`<p class="p">It stops under each sensor. <b>Click any item</b> to pause and look closer.</p>`),
   tick(){const l=LAY[0].l;this.f=l.items[0]||this.f;setReadings(this.f,l)},drawOpt(){return{feature:this.f}}},
  {chap:"Sort",h:"Six boxes. The closest match wins.",pt:"No names, just boxes",pb:"WALL-E never learns 'metal' or 'plastic'. Each box keeps a typical fingerprint. The item goes to the box it differs from least.",
-  lines:()=>[new Line({gi:0,seed:14,guided:true,dwell:.35,decide:5,binHold:1.2})],
-  panel:()=>card("The item in orange","How different it is from each box",`<div class="rows" id="dd">${LETTERS.split("").map(b=>`<div class="rd"><span class="n">Box ${b}</span><span class="bar"><i style="width:0"></i></span><span class="v">–</span></div>`).join("")}</div><p class="p" style="margin-top:14px">Smaller = more alike. For each sensor, take the gap between the item's number and the box's typical number, square it, add them all up.</p>`)+card("","",`<p class="p" id="vd">Reading sensors…</p>`),
-  tick(){const l=LAY[0].l,it=l.items[0];const key=it?(it.box===undefined?"s":"d")+it.x.toFixed(1):"none";if(!it){return}
-   if(it.box===undefined){if(this.seen!==it){this.seen=it;document.querySelectorAll("#dd .rd").forEach(r=>{r.classList.remove("hot");r.querySelector("i").style.width="0";r.querySelector(".v").textContent="–"});document.getElementById("vd").innerHTML="Reading sensors…"}return}
-   if(this.done===it)return;this.done=it;const d=dists(it.gi,it.r),mx=Math.max(...d),mn=Math.min(...d),b=d.indexOf(mn),truth=mapOf(it.gi)[b];
-   document.querySelectorAll("#dd .rd").forEach((r,i)=>{r.classList.toggle("hot",i===b);r.querySelector("i").style.width=(6+94*d[i]/mx)+"%";r.querySelector(".v").textContent=d[i].toFixed(0)});
-   document.getElementById("vd").innerHTML=`<b>Box ${LETTERS[b]}</b> has the smallest distance, so the arm pushes it into ${LETTERS[b]}. <br><span style="font-size:20px">Judges only: it's a ${MATS[it.m].name.toLowerCase()}, and box ${LETTERS[b]} mostly holds ${MATS[truth].name.toLowerCase()}s, so that's <b>${it.ok?"right":"wrong"}</b>.</span>`},
+  lines:()=>[new Line({gi:0,seed:14,guided:true,dwell:.4,decide:14,binHold:1})],
+  panel:()=>`<div class="card mx"><p class="k">The item in orange</p><p class="h">Total for each box</p><div id="mxall">${LETTERS.split("").map((b,i)=>`<div class="mb" data-b="${i}"><span>Box ${b}</span><span class="bar"><i style="width:0"></i></span><b>–</b></div>`).join("")}</div><p class="fn" style="font-size:20px">Smaller total = more alike. <b>Lowest wins.</b></p></div><div class="card mx"><p class="p" id="vd">Reading sensors…</p></div>`,
+  tick(){const l=LAY[0].l,it=l.items[0],cp=document.getElementById("calc");
+   if(!it||it.box===undefined){if(cp.classList.contains("show")){cp.classList.remove("show");pop.classList.add("show")}
+    if(it&&this.cur!==it){this.cur=it;this.t0=null;document.querySelectorAll(".mb").forEach(b=>{b.className="mb";b.querySelector("i").style.width="0";b.querySelector("b").textContent="–"});document.getElementById("vd").textContent="Reading sensors…"}return}
+   const gi=l.gi,h=H[gi];
+   if(this.t0==null){this.t0=sceneT;const d=dists(gi,it.r),b=d.indexOf(Math.min(...d));this.d=d;this.win=b;
+    const f=v=>(Math.abs(v)<.005?0:v).toFixed(2).replace("-","−");let rows="",tot=0;
+    SENSORS.forEach((n,i)=>{if(!h.mask[i])return;const fp=h.mean[i]+h.P[b][i]*h.sd[i],gap=it.r[i]-fp,raw=gap*gap,w=1/(h.sd[i]**2),sq=raw*w;tot+=sq;
+     const hd=`<div class="cl hd2 in"><span></span><span>item − box</span><span>= gap</span><span>gap²</span><span>× wt</span><span>= score</span></div>`;
+     if(rows.split('class="cl"').length-1===5||rows==="")rows+=hd;
+     rows+=`<div class="cl"><span class="cn">${n}</span><span>${f(it.r[i])} − ${f(fp)}</span><span>= <b>${f(gap)}</b></span><span>${raw.toFixed(3)}</span><span>× ${w.toFixed(0)}</span><span>= <b class="o">${sq.toFixed(2)}</b></span></div>`});
+    const others=d.map((v,k)=>k===b?"":`${LETTERS[k]} ${v.toFixed(1)}`).filter(Boolean).join(" · ");
+    cp.innerHTML=`<div class="ch"><span class="ct2">Box ${LETTERS[b]}, worked out</span><span class="leg">one line per sensor, then add them up</span></div><div class="cg">${rows}</div>
+     <div class="cf"><div class="tl">Add them up: <b>${tot.toFixed(1)}</b></div><div class="cmpx">Other boxes: ${others}. <b>${LETTERS[b]} is lowest → it goes to Box ${LETTERS[b]}.</b></div></div>
+     <p class="cw">wt = 1 ÷ how much that sensor usually varies², so every sensor counts equally. Before training the box numbers are random, so some are below 0.</p>`;
+    pop.classList.remove("show");cp.classList.add("show");document.getElementById("vd").textContent="Working out Box "+LETTERS[b]+"…"}
+   const el=sceneT-this.t0,cl=cp.querySelectorAll(".cl:not(.hd2)"),step=.8;cl.forEach((r,k)=>r.classList.toggle("in",el>.5+k*step));
+   const tEnd=.5+cl.length*step;cp.querySelector(".tl").classList.toggle("in",el>tEnd+.2);cp.querySelector(".cmpx").classList.toggle("in",el>tEnd+1.6);
+   const mx=Math.max(...this.d);document.querySelectorAll(".mb").forEach((x,k)=>{const on=k===this.win?el>tEnd+.2:el>tEnd+1.6;if(on&&x.querySelector("b").textContent==="–"){x.querySelector("i").style.width=(6+94*this.d[k]/mx)+"%";x.querySelector("b").textContent=this.d[k].toFixed(1)}x.classList.toggle("win",k===this.win&&on)});
+   if(el>tEnd+1.6&&this.vdDone!==it){this.vdDone=it;const truth=mapOf(gi)[this.win];document.getElementById("vd").innerHTML=`<b>Box ${LETTERS[this.win]}</b> has the lowest total, so the arm pushes it there.<br><span style="font-size:18px">Judges only: it's a ${MATS[it.m].name.toLowerCase()}; box ${LETTERS[this.win]} mostly holds ${MATS[truth].name.toLowerCase()}s, so <b>${it.ok?"right":"wrong"}</b>.</span>`}},
   drawOpt(){return{feature:LAY[0].l.items[0]}}},
+
+ {chap:"Match",noKpi:true,h:"How it picks the box.",subs:[
+   {pt:"Every box has a fingerprint",pb:"A typical reading for every sensor. Here are 3 of the 10, for one item and two boxes."},
+   {pt:"Spot the gap",pb:"For each sensor: how far is the item (orange line) from the box's typical reading?"},
+   {pt:"Square each gap",pb:"No minus signs, so misses can't cancel out. And one big miss counts far more than a small one."},
+   {pt:"Add them up",pb:"That total is the mismatch score. Box A: 0.02. Box B: 0.96."},
+   {pt:"Lowest score wins",pb:"The item is almost identical to Box A, so the arm pushes it into A. Like matching a face to the closest photo."},
+   {pt:"Switched-off sensors drop out",pb:"Turn Weight off and it just leaves the sum. A still wins, so that sensor wasn't needed to tell these apart."}],
+  lines:()=>[],
+  panel:()=>card("Mismatch score","",`<p class="p" style="font-size:25px;color:var(--ink)">For every sensor that's on:<br><b>(reading − fingerprint)²</b><br>Add them up. <b>Lowest wins.</b></p><div class="dots" id="mdots"></div>`)
+   +`<div class="card" id="mroot" style="opacity:0;transition:opacity .4s"><p class="k">If a judge asks</p><p class="h" style="font-size:22px">Why no square root?</p><p class="p">It shrinks every score but never changes which is smallest, so we skip it.</p></div>`,
+  enter(){const R=[["Weight",.2,.2,.6],["Metal",.9,.8,.1],["NIR light",.7,.6,.3]];
+   const bar=(v,it)=>`<div class="track"><div class="f" style="width:${v*100}%"></div>${it==null?"":`<div class="gp" style="left:${Math.min(v,it)*100}%;width:${Math.abs(v-it)*100}%"></div><div class="it" style="left:${it*100}%"></div>`}</div>`;
+   const box=(k,c)=>{const rows=R.map((r,i)=>{const gap=Math.abs(r[1]-r[c]),sq=gap*gap;return `<div class="xr" data-i="${i}"><span class="nm">${r[0]}</span>${bar(r[c],r[1])}<span class="num rv s1">${gap.toFixed(1)}</span><span class="num rv s2">${sq.toFixed(2)}</span></div>`}).join("");
+    return `<div class="col box" id="col${k}"><p class="ct">Box ${k}</p><p class="cs">its fingerprint</p><div class="hd"><span></span><span></span><span class="rv s1">gap</span><span class="rv s2">squared</span></div>${rows}<div class="tot rv s3"><span>mismatch</span><b id="tot${k}">–</b></div></div>`};
+   const ex=document.getElementById("ex");ex.hidden=false;
+   ex.innerHTML=`<div class="col"><p class="ct">The item</p><p class="cs">just scanned</p>${R.map((r,i)=>`<div class="xr" data-i="${i}"><span class="nm">${r[0]}</span><span class="num" style="text-align:left">${r[1].toFixed(1)}</span><div style="grid-column:1/3">${bar(r[1])}</div></div>`).join("")}<p class="goes rv s4">→ goes to Box A</p></div>${box("A",2)}${box("B",3)}`;
+   this.R=R},
+  show(k){const ex=document.getElementById("ex"),R=this.R;ex.className="";for(let n=1;n<=k;n++)ex.classList.add("s"+n);
+   const off=k>=5?[0]:[];ex.querySelectorAll(".xr").forEach(r=>r.classList.toggle("off",off.includes(+r.dataset.i)));
+   ["A","B"].forEach((b,ci)=>{const c=ci+2,t=R.reduce((s,r,i)=>off.includes(i)?s:s+(r[1]-r[c])**2,0);document.getElementById("tot"+b).textContent=t.toFixed(2)});
+   document.getElementById("colA").classList.toggle("win",k>=4);document.getElementById("colB").classList.toggle("lose",k>=4);
+   document.getElementById("mroot").style.opacity=k>=4?1:0;
+   document.getElementById("mdots").innerHTML=this.subs.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("")}},
  {chap:"Grade",h:"It grades itself. No answer key.",pt:"Tight boxes, far apart",pb:"Score = spread between boxes ÷ spread inside boxes. Higher is better. It never needs to know the right answer.",
   lines:()=>[new Line({gi:0,seed:15})],
   panel:()=>card("Same 96 items, sorted by two brains","Letter = the box it went to",`<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">${scatterSVG(0,"untrained",H[0].fit.toFixed(1))}${scatterSVG(LAST,"trained",H[LAST].fit.toFixed(0))}</div><p class="p" style="margin-top:14px">Each clump is one kind of rubbish. Untrained, different kinds share a box and a few strays land wrong (orange). Trained, every clump gets <b>its own letter</b>, and the score is ten times higher.</p>`)},
@@ -458,22 +576,25 @@ const SCENES=[
 ];
 
 // ---------- runner ----------
-let cur=0,sceneT=0,lines=[];const segs=document.getElementById("segs");
+let cur=0,sceneT=0,lines=[],subI=0;const segs=document.getElementById("segs");
 segs.innerHTML=SCENES.map((s,i)=>`<button class="seg" role="tab" aria-label="${s.chap}" title="${s.chap}" data-i="${i}"></button>`).join("");
 segs.onclick=e=>{if(e.target.dataset.i)go(+e.target.dataset.i)};
 const pop=document.getElementById("pop");let popTimer;
-function go(i){closeInspect();cur=Math.max(0,Math.min(SCENES.length-1,i));const S=SCENES[cur];sceneT=0;S.k=S.r=S.f=S.seen=undefined;
+function showPop(o){pop.classList.remove("show");clearTimeout(popTimer);popTimer=setTimeout(()=>{document.getElementById("popt").textContent=o.pt;document.getElementById("popb").textContent=o.pb;pop.classList.add("show")},380)}
+function step(d){const S=SCENES[cur];if(S.subs){const n=subI+d;if(n>=0&&n<S.subs.length){subI=n;S.show(subI);showPop(S.subs[subI]);return}}
+ if(d>0)go(cur===SCENES.length-1?0:cur+1);else go(cur-1,true)}
+function go(i,atEnd){closeInspect();cur=Math.max(0,Math.min(SCENES.length-1,i));const S=SCENES[cur];sceneT=0;subI=atEnd&&S.subs?S.subs.length-1:0;document.getElementById("ex").hidden=true;document.getElementById("calc").classList.remove("show");cv.style.visibility=S.subs?"hidden":"visible";S.k=S.r=S.f=S.seen=undefined;
  document.getElementById("h").textContent=S.h;document.getElementById("chap").textContent=S.chap;
  segs.querySelectorAll(".seg").forEach((b,j)=>{b.className="seg"+(j<cur?" done":j===cur?" on":"");b.setAttribute("aria-selected",j===cur)});
  document.getElementById("back").disabled=cur===0;document.getElementById("next").textContent=cur===SCENES.length-1?"Restart":"Next";
  lines=S.lines();layout(lines);P.innerHTML=S.panel().replace("<!--LOGO2-->",LOGO.replace('class="logo"','class="logo" style="width:100%"'));S.enter&&S.enter();S.after&&S.after();
- pop.classList.remove("show");clearTimeout(popTimer);popTimer=setTimeout(()=>{document.getElementById("popt").textContent=S.pt;document.getElementById("popb").textContent=S.pb;pop.classList.add("show")},420);
+ if(S.subs){S.show(subI);showPop(S.subs[subI])}else showPop(S);
  history.replaceState(null,"","#"+cur)}
 const LOGO=document.querySelector("header .logo").outerHTML;
-document.getElementById("next").onclick=()=>go(cur===SCENES.length-1?0:cur+1);
-document.getElementById("back").onclick=()=>go(cur-1);
-addEventListener("keydown",e=>{if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();go(cur===SCENES.length-1?0:cur+1)}
- else if(e.key==="Escape"){closeInspect()}else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==="r"||e.key==="R")go(cur);
+document.getElementById("next").onclick=()=>step(1);
+document.getElementById("back").onclick=()=>step(-1);
+addEventListener("keydown",e=>{if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();step(1)}
+ else if(e.key==="Escape"){closeInspect()}else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();step(-1)}else if(e.key==="r"||e.key==="R")go(cur);
  else if(e.key==="t"||e.key==="T"){const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";readColours();go(cur)}});
 function fit(){const st=document.getElementById("stage");scaleK=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`translate(-50%,-50%) scale(${scaleK})`;st.style.transformOrigin="50% 50%";sizeCanvas()}
 addEventListener("resize",fit);
